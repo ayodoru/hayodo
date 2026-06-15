@@ -13,6 +13,6 @@ if __name__ == "__main__":
 
     start_healthcheck_worker()
     start_backup_worker()
-    host = os.environ.get("AYODO_WEBUI_HOST", "127.0.0.1")
+    host = os.environ.get("AYODO_WEBUI_HOST", "0.0.0.0")
     port = int(os.environ.get("AYODO_WEBUI_PORT", "8099"))
     serve(app, host=host, port=port)
