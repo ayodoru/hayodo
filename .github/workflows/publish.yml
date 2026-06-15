@@ -1,0 +1,189 @@
+name: Publish to GHCR
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Docker tag to publish manually, for example v0.0.12 or test"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+  packages: write
+
+env:
+  ADDON_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/hayodo
+  DOCKER_IMAGE_NAME: ghcr.io/${{ github.repository_owner }}/hayodo-docker
+  DEHYDRATED_VERSION: v0.7.2
+  DEHYDRATED_SHA256: 6f45ea1e9ad0d781ecc05ea7171036c4d3e0e10611f2080df6120458323c8d5b
+
+jobs:
+  prepare:
+    name: Resolve tags
+    runs-on: ubuntu-latest
+    outputs:
+      tag_base: ${{ steps.vars.outputs.tag_base }}
+      publish_latest: ${{ steps.vars.outputs.publish_latest }}
+
+    steps:
+      - name: Resolve target tag
+        id: vars
+        shell: bash
+        run: |
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            tag_base="${{ github.event.inputs.image_tag }}"
+            echo "publish_latest=false" >> "$GITHUB_OUTPUT"
+          else
+            tag_base="${GITHUB_REF_NAME}"
+            echo "publish_latest=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "tag_base=${tag_base#v}" >> "$GITHUB_OUTPUT"
+
+  build-per-arch:
+    name: Build and push (${{ matrix.arch }})
+    needs: prepare
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            platform: linux/arm64
+            build_from: ghcr.io/home-assistant/aarch64-base:3.23
+          - arch: amd64
+            platform: linux/amd64
+            build_from: ghcr.io/home-assistant/amd64-base:3.23
+          - arch: armhf
+            platform: linux/arm/v6
+            build_from: ghcr.io/home-assistant/armhf-base:3.22
+          - arch: armv7
+            platform: linux/arm/v7
+            build_from: ghcr.io/home-assistant/armv7-base:3.22
+          - arch: i386
+            platform: linux/386
+            build_from: ghcr.io/home-assistant/i386-base:3.22
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+
+      - name: Log in to GHCR
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@06116385d9baf250c9f4dcb4858b16962ea869c3 # v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4
+
+      - name: Build and push arch image
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7
+        with:
+          context: ./hayodo-canary
+          file: ./hayodo-canary/Dockerfile
+          platforms: ${{ matrix.platform }}
+          push: true
+          tags: |
+            ${{ env.ADDON_IMAGE_NAME }}-${{ matrix.arch }}:${{ needs.prepare.outputs.tag_base }}
+            ${{ env.ADDON_IMAGE_NAME }}-${{ matrix.arch }}:sha-${{ github.sha }}
+          build-args: |
+            BUILD_FROM=${{ matrix.build_from }}
+            BUILD_VERSION=${{ needs.prepare.outputs.tag_base }}
+            BUILD_ARCH=${{ matrix.arch }}
+            DEHYDRATED_VERSION=${{ env.DEHYDRATED_VERSION }}
+            DEHYDRATED_SHA256=${{ env.DEHYDRATED_SHA256 }}
+          cache-from: type=gha,scope=publish-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=publish-${{ matrix.arch }}
+          provenance: true
+          sbom: true
+
+  build-standalone:
+    name: Build and push Docker Compose image
+    needs: prepare
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+
+      - name: Log in to GHCR
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@06116385d9baf250c9f4dcb4858b16962ea869c3 # v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4
+
+      - name: Build and push standalone image
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7
+        with:
+          context: .
+          file: ./docker/Dockerfile
+          platforms: linux/amd64,linux/arm64,linux/arm/v6,linux/arm/v7,linux/386
+          push: true
+          tags: |
+            ${{ env.DOCKER_IMAGE_NAME }}:${{ needs.prepare.outputs.tag_base }}
+            ${{ env.DOCKER_IMAGE_NAME }}:sha-${{ github.sha }}
+          build-args: |
+            BUILD_VERSION=${{ needs.prepare.outputs.tag_base }}
+            BUILD_ARCH=multi
+            DEHYDRATED_VERSION=${{ env.DEHYDRATED_VERSION }}
+            DEHYDRATED_SHA256=${{ env.DEHYDRATED_SHA256 }}
+          cache-from: type=gha,scope=publish-standalone
+          cache-to: type=gha,mode=max,scope=publish-standalone
+          provenance: true
+          sbom: true
+
+  publish-manifest:
+    name: Publish multi-arch tags
+    needs:
+      - prepare
+      - build-per-arch
+      - build-standalone
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Log in to GHCR
+        uses: docker/login-action@650006c6eb7dba73a995cc03b0b2d7f5ca915bee # v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create multi-arch manifest
+        shell: bash
+        run: |
+          docker buildx imagetools create \
+            -t ${{ env.ADDON_IMAGE_NAME }}:${{ needs.prepare.outputs.tag_base }} \
+            -t ${{ env.ADDON_IMAGE_NAME }}:sha-${{ github.sha }} \
+            ${{ env.ADDON_IMAGE_NAME }}-aarch64:${{ needs.prepare.outputs.tag_base }} \
+            ${{ env.ADDON_IMAGE_NAME }}-amd64:${{ needs.prepare.outputs.tag_base }} \
+            ${{ env.ADDON_IMAGE_NAME }}-armhf:${{ needs.prepare.outputs.tag_base }} \
+            ${{ env.ADDON_IMAGE_NAME }}-armv7:${{ needs.prepare.outputs.tag_base }} \
+            ${{ env.ADDON_IMAGE_NAME }}-i386:${{ needs.prepare.outputs.tag_base }}
+
+      - name: Publish latest for release tags
+        if: needs.prepare.outputs.publish_latest == 'true'
+        shell: bash
+        run: |
+          docker buildx imagetools create \
+            -t ${{ env.ADDON_IMAGE_NAME }}:latest \
+            ${{ env.ADDON_IMAGE_NAME }}:${{ needs.prepare.outputs.tag_base }}
+          docker buildx imagetools create \
+            -t ${{ env.DOCKER_IMAGE_NAME }}:latest \
+            ${{ env.DOCKER_IMAGE_NAME }}:${{ needs.prepare.outputs.tag_base }}

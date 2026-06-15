@@ -1,0 +1,34 @@
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: ghcr.io/home-assistant/home-assistant:stable
+    volumes:
+      - ./config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    restart: unless-stopped
+    privileged: true
+    network_mode: host
+    environment:
+      TZ: Europe/Moscow
+
+  ayodo:
+    container_name: ayodo
+    image: ghcr.io/ayodo/hayodo-docker:${AYODO_IMAGE_TAG:-0.8.0}
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - homeassistant
+    environment:
+      TOKEN: ${AYODO_TOKEN:?set AYODO_TOKEN}
+      EMAIL: ${AYODO_EMAIL:?set AYODO_EMAIL}
+      EXTERNAL_DOMAIN: ${AYODO_EXTERNAL_DOMAIN:-}
+      ACCEPT_TERMS: ${AYODO_ACCEPT_TERMS:-false}
+      LOCAL_HOST: 127.0.0.1
+      LOCAL_PORT: 8123
+      LETS_ENCRYPT_CERTFILE: fullchain.pem
+      LETS_ENCRYPT_KEYFILE: privkey.pem
+      LETS_ENCRYPT_RENEW_DAYS: 30
+    volumes:
+      - ./ayodo:/data
+      - ./config/ssl:/ssl

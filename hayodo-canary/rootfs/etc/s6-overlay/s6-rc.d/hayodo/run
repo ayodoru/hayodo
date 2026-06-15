@@ -1,0 +1,193 @@
+#!/usr/bin/with-contenv bashio
+# shellcheck shell=bash
+
+CERT_DIR=/data/letsencrypt
+WORK_DIR=/data/dehydrated
+API_URL="https://api.ayodo.ru/v1"
+
+TOKEN=$(bashio::config 'token')
+LOCAL_PORT=$(bashio::config 'local_port')
+LOCAL_HOST=$(bashio::config 'local_host')
+EMAIL=$(bashio::config 'email')
+EXTERNAL_DOMAIN=$(bashio::config 'external_domain')
+
+# shellcheck disable=SC1091
+. /root/eventlog.sh
+
+# Define key parameters
+KEY_TYPE="rsa"
+KEY_LENGTH="4096"
+KEY_NAME="ayodo_rsa"
+KEY_COMMENT=$EMAIL
+KEY_DIR="/config/.ssh"
+KEY_PATH="$KEY_DIR/$KEY_NAME"
+KNOWN_HOSTS_PATH="$KEY_DIR/known_hosts"
+
+prepare_known_hosts() {
+  local host="$1"
+  local port="$2"
+  local known_host="[${host}]:${port}"
+  local tmp_file
+
+  mkdir -p "$KEY_DIR"
+  chmod 700 "$KEY_DIR"
+  touch "$KNOWN_HOSTS_PATH"
+  chmod 600 "$KNOWN_HOSTS_PATH"
+
+  if ssh-keygen -F "$known_host" -f "$KNOWN_HOSTS_PATH" >/dev/null 2>&1; then
+    echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] SSH host key already trusted for ${known_host}"
+    return 0
+  fi
+
+  tmp_file="$(mktemp)"
+  if ! ssh-keyscan -T 10 -p "$port" -t rsa,ecdsa,ed25519 "$host" > "$tmp_file" 2>/dev/null; then
+    rm -f "$tmp_file"
+    log_event "access" "error" "Failed to fetch SSH host key for ${known_host}"
+    bashio::log.fatal "Ⓐ Failed to fetch SSH host key for ${known_host}"
+    exit 1
+  fi
+  if [[ ! -s "$tmp_file" ]]; then
+    rm -f "$tmp_file"
+    log_event "access" "error" "Empty SSH host key scan result for ${known_host}"
+    bashio::log.fatal "Ⓐ Empty SSH host key scan result for ${known_host}"
+    exit 1
+  fi
+
+  cat "$tmp_file" >> "$KNOWN_HOSTS_PATH"
+  rm -f "$tmp_file"
+  echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] SSH host key trusted for ${known_host}"
+  log_event "access" "info" "SSH host key trusted for ${known_host}" "${DOMAIN:-}"
+}
+
+if [[ -f "$KEY_PATH" && -f "$KEY_PATH.pub" ]]; then
+    echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] SSH keys already exists"
+else
+  echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] Generating SSH key pair..."
+  log_event "access" "info" "Generating SSH key pair"
+  if [[ -d $KEY_DIR ]]; then
+      rm -rf $KEY_DIR
+  fi
+  # Generate the SSH key pair
+  mkdir $KEY_DIR
+  ssh-keygen -t "$KEY_TYPE" -b "$KEY_LENGTH" -f "$KEY_PATH" -C "$KEY_COMMENT" -N ""
+  if [ $? -eq 0 ]; then
+      echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] SSH key pair generated successfully:"
+      log_event "access" "success" "SSH key pair generated"
+  else
+      echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] Error generating SSH key pair."
+      log_event "access" "error" "Error generating SSH key pair"
+      exit 1
+  fi
+fi
+
+PUBLIC_KEY=$(<"$KEY_PATH.pub")
+
+if [[ "${EXTERNAL_DOMAIN}" == "null" ]]; then
+  EXTERNAL_DOMAIN=""
+fi
+EXTERNAL_DOMAIN="$(echo "${EXTERNAL_DOMAIN}" | tr '[:upper:]' '[:lower:]' | xargs)"
+
+echo " Ⓐ Request to Ayodo API..."
+log_event "access" "info" "Requesting Ayodo access data"
+if ! Response=$(curl -X POST\
+    -L "$API_URL/connect/home" \
+    -H "Content-Type: application/json" \
+    -H "Accept: application/json" \
+    -d "{\"token\":\"${TOKEN}\", \"email\":\"${EMAIL}\", \"public_key\":\"${PUBLIC_KEY}\", \"synonym\":\"${EXTERNAL_DOMAIN}\"}");
+then
+    log_event "access" "error" "Ayodo API request failed"
+    save_access_status "" "" "" "" "" "${LOCAL_HOST}" "${LOCAL_PORT}" "error"
+    bashio::log.fatal "Ⓐ Something went wrong contacting the API. Response: {$Response}"
+    return "${__BASHIO_EXIT_NOK}"
+fi
+
+if (bashio::jq.exists "${Response}" ".code") && (bashio::jq "${Response}" ".code" != 200); then
+    log_event "access" "error" "Ayodo API returned an error"
+    save_access_status "" "" "" "" "" "${LOCAL_HOST}" "${LOCAL_PORT}" "error"
+    bashio::log.fatal "Ⓐ Something went wrong contacting the API. Response: {$Response}"
+    return "${__BASHIO_EXIT_NOK}"
+fi
+
+# Get data from Response
+USER=$(bashio::jq "${Response}" ".tunnel_user")
+HOST=$(bashio::jq "${Response}" ".tunnel_host")
+TUNNEL_PORT=$(bashio::jq "${Response}" ".tunnel_port")
+SSH_PORT=$(bashio::jq "${Response}" ".ssh_port")
+DOMAIN=$(bashio::jq "${Response}" ".domain")
+SYNONYM=$(bashio::jq "${Response}" ".synonym")
+
+if [[ "$USER" == "null" || "$HOST" == "null" || "$TUNNEL_PORT" == "null" || "$SSH_PORT" == "null" || "$DOMAIN" == "null" ]] ; then
+    log_event "access" "error" "Ayodo API response is incomplete"
+    save_access_status "" "" "" "" "" "${LOCAL_HOST}" "${LOCAL_PORT}" "error"
+    bashio::log.fatal "Ⓐ Something went wrong contacting the API. Response: {$Response}"
+    return "${__BASHIO_EXIT_NOK}"
+fi
+echo " Ⓐ Got data from API."
+log_event "access" "success" "Ayodo access data received" "${DOMAIN}"
+
+DOMAIN="$(echo "${DOMAIN}" | tr '[:upper:]' '[:lower:]' | xargs)"
+if [[ "${SYNONYM}" == "null" ]]; then
+  SYNONYM=""
+fi
+SYNONYM="$(echo "${SYNONYM}" | tr '[:upper:]' '[:lower:]' | xargs)"
+if [[ -z "${SYNONYM}" ]]; then
+  SYNONYM="${EXTERNAL_DOMAIN}"
+fi
+
+# Init folder structs
+mkdir -p "${CERT_DIR}"
+mkdir -p "${WORK_DIR}"
+if [[ -n "${SYNONYM}" && "${SYNONYM}" != "${DOMAIN}" ]]; then
+  echo "${DOMAIN} ${SYNONYM}" > "${WORK_DIR}/domains.txt"
+  echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] External domain synonym enabled: ${SYNONYM}"
+  log_event "access" "info" "External domain synonym enabled: ${SYNONYM}" "${DOMAIN}"
+else
+  echo "${DOMAIN}" > "${WORK_DIR}/domains.txt"
+fi
+
+if bashio::config.true "accept_terms"; then
+  # Clean up possible stale lock file
+  if [ -e "${WORK_DIR}/lock" ]; then
+      rm -f "${WORK_DIR}/lock"
+      bashio::log.warning " Ⓐ Reset dehydrated lock file"
+  fi
+  # shellcheck disable=SC1091
+  . /root/renew_certs.sh
+  renew_certs "${CERT_DIR}" "${WORK_DIR}"
+
+  echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] Add cron task for renew"
+  echo "0 3 * * * run-parts /etc/periodic/daily >> /data/last_run.log 2>&1" > /etc/crontabs/root
+fi
+
+echo " Ⓐ Create tunnel..."
+log_event "access" "info" "Creating tunnel" "${DOMAIN}"
+prepare_known_hosts "${HOST}" "${SSH_PORT}"
+
+export AUTOSSH_LOGFILE="/data/autossh.log"
+export AUTOSSH_LOGLEVEL=7
+export AUTOSSH_GATETIME=0
+
+autossh -M 20000 -fN -p "${SSH_PORT}" -R "${TUNNEL_PORT}":"localhost":"${LOCAL_PORT}" "${USER}"@"${HOST}" -i "$KEY_PATH" \
+ -E /data/ssh_tunnel.log \
+ -o "ServerAliveInterval=10" \
+ -o "ServerAliveCountMax=3" \
+ -o "PubkeyAuthentication=yes" \
+ -o "PasswordAuthentication=no" \
+ -o "LogLevel=VERBOSE" \
+ -o "UserKnownHostsFile=${KNOWN_HOSTS_PATH}" \
+ -o "StrictHostKeyChecking=yes" \
+ -o "UpdateHostKeys=yes"
+
+echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] Tunnel successfully created."
+log_event "access" "success" "Tunnel successfully created" "${DOMAIN}"
+save_access_status "${DOMAIN}" "${SYNONYM}" "${HOST}" "${TUNNEL_PORT}" "${SSH_PORT}" "${LOCAL_HOST}" "${LOCAL_PORT}" "connected"
+echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] Start UI"
+
+echo " Ⓐ Установка успешно завершена!"
+echo " Ⓐ После настройки конфигурации Home Assistant будет доступен по адресу:"
+echo " Ⓐ https://${DOMAIN}"
+if [[ -n "${SYNONYM}" && "${SYNONYM}" != "${DOMAIN}" ]]; then
+  echo " Ⓐ Также через внешний домен: https://${SYNONYM}"
+fi
+
+python3 /root/webui.py

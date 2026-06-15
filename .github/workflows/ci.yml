@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  DEHYDRATED_VERSION: v0.7.2
+  DEHYDRATED_SHA256: 6f45ea1e9ad0d781ecc05ea7171036c4d3e0e10611f2080df6120458323c8d5b
+
+jobs:
+  validate:
+    name: Validate files
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+
+      - name: Install validators
+        run: |
+          sudo apt-get update
+          python -m pip install --upgrade pip yamllint
+
+      - name: Validate YAML
+        run: |
+          yamllint repository.yaml hayodo/config.yaml hayodo/translations/en.yaml hayodo/translations/ru.yaml hayodo-canary/config.yaml hayodo-canary/build.yaml hayodo-canary/translations/en.yaml hayodo-canary/translations/ru.yaml
+
+  build-check:
+    name: Build check (${{ matrix.arch }})
+    needs: validate
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: aarch64
+            platform: linux/arm64
+            build_from: ghcr.io/home-assistant/aarch64-base:3.23
+          - arch: amd64
+            platform: linux/amd64
+            build_from: ghcr.io/home-assistant/amd64-base:3.23
+          - arch: armhf
+            platform: linux/arm/v6
+            build_from: ghcr.io/home-assistant/armhf-base:3.22
+          - arch: armv7
+            platform: linux/arm/v7
+            build_from: ghcr.io/home-assistant/armv7-base:3.22
+          - arch: i386
+            platform: linux/386
+            build_from: ghcr.io/home-assistant/i386-base:3.22
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@06116385d9baf250c9f4dcb4858b16962ea869c3 # v4
+
+      - name: Set up Docker Build
+        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4
+
+      - name: Build only
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7
+        with:
+          context: ./hayodo-canary
+          file: ./hayodo-canary/Dockerfile
+          platforms: ${{ matrix.platform }}
+          push: false
+          build-args: |
+            BUILD_FROM=${{ matrix.build_from }}
+            BUILD_VERSION=ci
+            BUILD_ARCH=${{ matrix.arch }}
+            DEHYDRATED_VERSION=${{ env.DEHYDRATED_VERSION }}
+            DEHYDRATED_SHA256=${{ env.DEHYDRATED_SHA256 }}
+          cache-from: type=gha,scope=ci-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=ci-${{ matrix.arch }}
+
+  standalone-build-check:
+    name: Docker Compose image build check
+    needs: validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@06116385d9baf250c9f4dcb4858b16962ea869c3 # v4
+
+      - name: Set up Docker Build
+        uses: docker/setup-buildx-action@d7f5e7f509e45cec5c76c4d5afdd7de93d0b3df5 # v4
+
+      - name: Build only
+        uses: docker/build-push-action@f9f3042f7e2789586610d6e8b85c8f03e5195baf # v7
+        with:
+          context: .
+          file: ./docker/Dockerfile
+          platforms: linux/amd64,linux/arm64,linux/arm/v6,linux/arm/v7,linux/386
+          push: false
+          build-args: |
+            BUILD_VERSION=ci
+            BUILD_ARCH=multi
+            DEHYDRATED_VERSION=${{ env.DEHYDRATED_VERSION }}
+            DEHYDRATED_SHA256=${{ env.DEHYDRATED_SHA256 }}
+          cache-from: type=gha,scope=ci-standalone
+          cache-to: type=gha,mode=max,scope=ci-standalone

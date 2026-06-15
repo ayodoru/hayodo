@@ -1,0 +1,54 @@
+name: Ayodo add-on (canary)
+version: "1.0.0"
+slug: hayodo-canary
+description: Внешний доступ к Home Assistant
+url: "https://ayodo.ru"
+startup: services
+boot: auto
+host_network: true
+init: false
+stage: experimental
+advanced: false
+hassio_api: true
+hassio_role: manager
+
+arch:
+  - armhf
+  - armv7
+  - aarch64
+  - amd64
+  - i386
+map:
+  - addon_config:rw
+  - ssl:rw
+
+options:
+  token: ""
+  email: ""
+  external_domain: ""
+  accept_terms: false
+  lets_encrypt:
+    algo: secp384r1
+    certfile: fullchain.pem
+    keyfile: privkey.pem
+    renew_days: 30
+  local_host: "homeassistant.local"
+  local_port: 8123
+schema:
+  token: str
+  email: str
+  external_domain: str
+  accept_terms: bool
+  lets_encrypt:
+    algo: list(rsa|prime256v1|secp384r1)
+    certfile: str
+    keyfile: str
+    renew_days: int
+  local_host: str
+  local_port: int
+
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:certificate
+panel_title: "Ayodo"
+panel_admin: true

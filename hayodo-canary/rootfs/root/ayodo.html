@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <title>Ayodo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        :root {
+            color-scheme: light dark;
+            --ayodo-primary: var(--primary-color, #03a9f4);
+            --ayodo-bg: var(--primary-background-color, #f6f8fb);
+            --ayodo-bg-secondary: var(--secondary-background-color, #edf2f7);
+            --ayodo-text: var(--primary-text-color, #1f2937);
+            --ayodo-muted: var(--secondary-text-color, #64748b);
+            --ayodo-card: var(--card-background-color, #ffffff);
+            --ayodo-line: var(--divider-color, rgba(15,23,42,0.12));
+            --ayodo-soft: rgba(15,23,42,0.035);
+            --ayodo-success: var(--success-color, #2e7d32);
+            --ayodo-warning: var(--warning-color, #f9a825);
+            --ayodo-danger: var(--error-color, #d32f2f);
+            --ayodo-info: var(--info-color, #0288d1);
+            --ayodo-badge-bg: color-mix(in srgb, var(--ayodo-info) 14%, transparent);
+            --ayodo-ring-bg: rgba(15,23,42,0.12);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --ayodo-primary: var(--primary-color, {{ theme.primary }});
+                --ayodo-bg: var(--primary-background-color, {{ theme.bg }});
+                --ayodo-bg-secondary: var(--secondary-background-color, {{ theme.bg2 }});
+                --ayodo-text: var(--primary-text-color, {{ theme.text }});
+                --ayodo-muted: var(--secondary-text-color, #aeb6bf);
+                --ayodo-card: var(--card-background-color, {{ theme.card }});
+                --ayodo-line: var(--divider-color, rgba(255,255,255,0.1));
+                --ayodo-soft: rgba(255,255,255,0.035);
+                --ayodo-success: var(--success-color, #51cf66);
+                --ayodo-warning: var(--warning-color, #ffd43b);
+                --ayodo-danger: var(--error-color, #ff6b6b);
+                --ayodo-info: var(--info-color, {{ theme.primary }});
+                --ayodo-ring-bg: rgba(255,255,255,0.12);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
+            background: var(--ayodo-bg);
+            color: var(--ayodo-text);
+        }
+
+        main {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 28px 0 36px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: flex-end;
+            margin-bottom: 20px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--ayodo-line);
+        }
+
+        .tab-button {
+            appearance: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            border-bottom: 3px solid transparent;
+            background: transparent;
+            color: var(--ayodo-muted);
+            cursor: pointer;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            min-height: 44px;
+            padding: 0 12px;
+        }
+
+        .tab-button svg {
+            width: 18px;
+            height: 18px;
+            fill: none;
+            stroke: currentColor;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 2;
+        }
+
+        .tab-button:hover,
+        .tab-button:focus-visible,
+        .tab-button.active {
+            color: var(--ayodo-primary);
+        }
+
+        .tab-button.active {
+            border-bottom-color: var(--ayodo-primary);
+        }
+
+        .tab-panel[hidden] {
+            display: none;
+        }
+
+        h1, h2, h3, p {
+            margin: 0;
+        }
+
+        h1 {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+
+        .title-row {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .title-link {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .version-badge {
+            color: var(--ayodo-muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin-bottom: 14px;
+        }
+
+        h3 {
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
+
+        .muted {
+            color: var(--ayodo-muted);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(12, 1fr);
+            gap: 16px;
+        }
+
+        .card {
+            background: var(--ayodo-card);
+            border: 1px solid var(--ayodo-line);
+            border-radius: 8px;
+            padding: 18px;
+        }
+
+        .span-7 {
+            grid-column: span 7;
+        }
+
+        .span-6 {
+            grid-column: span 6;
+        }
+
+        .span-5 {
+            grid-column: span 5;
+        }
+
+        .span-3 {
+            grid-column: span 3;
+        }
+
+        .span-12 {
+            grid-column: span 12;
+        }
+
+        .status-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 30px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            background: var(--ayodo-badge-bg);
+            color: var(--ayodo-info);
+        }
+
+        .badge.connected,
+        .badge.success,
+        .dot.success {
+            color: var(--ayodo-success);
+        }
+
+        .badge.error,
+        .badge.danger,
+        .dot.error,
+        .dot.warning {
+            color: var(--ayodo-danger);
+        }
+
+        .badge.unknown,
+        .dot.info,
+        .dot.legacy {
+            color: var(--ayodo-info);
+        }
+
+        .dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: currentColor;
+            flex: 0 0 auto;
+        }
+
+        .spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid currentColor;
+            border-right-color: transparent;
+            border-radius: 50%;
+            flex: 0 0 auto;
+            animation: spin 750ms linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .backup-progress {
+            display: grid;
+            gap: 7px;
+            margin-top: 12px;
+            max-width: 420px;
+        }
+
+        .backup-progress[hidden] {
+            display: none;
+        }
+
+        .backup-progress-meta {
+            color: var(--ayodo-muted);
+            display: flex;
+            font-size: 12px;
+            font-weight: 700;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .backup-progress-track {
+            background: var(--ayodo-ring-bg);
+            border-radius: 999px;
+            height: 8px;
+            overflow: hidden;
+        }
+
+        .backup-progress-bar {
+            background: var(--ayodo-primary);
+            border-radius: inherit;
+            height: 100%;
+            transition: width 180ms ease;
+            width: 0;
+        }
+
+        .meta-link {
+            color: var(--ayodo-info);
+            display: inline-block;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+            width: fit-content;
+        }
+
+        .meta-link:hover,
+        .meta-link:focus-visible {
+            color: var(--ayodo-primary);
+            text-decoration-thickness: 2px;
+        }
+
+        .cert-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .cert-item {
+            display: grid;
+            grid-template-columns: 124px minmax(0, 1fr);
+            gap: 16px;
+            align-items: center;
+            padding: 12px;
+            border: 1px solid var(--ayodo-line);
+            border-radius: 8px;
+            background: var(--ayodo-soft);
+        }
+
+        .gauge {
+            --value: 0;
+            --gauge-color: var(--ayodo-success);
+            width: 108px;
+            height: 108px;
+            display: grid;
+            place-items: center;
+            border-radius: 50%;
+            background:
+                radial-gradient(closest-side, var(--ayodo-card) 74%, transparent 75%),
+                conic-gradient(var(--gauge-color) calc(var(--value) * 1%), var(--ayodo-ring-bg) 0);
+        }
+
+        .cert-item.warning .gauge {
+            --gauge-color: var(--ayodo-warning);
+        }
+
+        .cert-item.danger .gauge,
+        .cert-item.expired .gauge {
+            --gauge-color: var(--ayodo-danger);
+        }
+
+        .gauge strong {
+            font-size: 26px;
+            line-height: 1;
+        }
+
+        .gauge span {
+            display: block;
+            color: var(--ayodo-muted);
+            font-size: 11px;
+            text-align: center;
+            margin-top: 3px;
+        }
+
+        .domain-list {
+            display: grid;
+            gap: 4px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .cert-summary-row {
+            display: grid;
+            grid-template-columns: max-content minmax(220px, 1fr);
+            gap: 48px;
+            align-items: start;
+            margin-bottom: 12px;
+        }
+
+        .cert-domain-link {
+            color: var(--ayodo-info);
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+        }
+
+        .cert-domain-link:hover,
+        .cert-domain-link:focus-visible {
+            color: var(--ayodo-primary);
+            text-decoration-thickness: 2px;
+        }
+
+        .cert-dates {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .cert-detail {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 6px;
+            border: 1px solid var(--ayodo-line);
+            border-radius: 6px;
+            background: var(--ayodo-card);
+            padding: 5px 8px;
+        }
+
+        .cert-detail-label {
+            color: var(--ayodo-muted);
+        }
+
+        .cert-detail-value {
+            color: var(--ayodo-text);
+            font-weight: 700;
+        }
+
+        .cert-status {
+            color: var(--ayodo-muted);
+            font-weight: 700;
+        }
+
+        .cert-status.ok {
+            color: var(--ayodo-success);
+        }
+
+        .cert-status.warning {
+            color: var(--ayodo-warning);
+        }
+
+        .cert-status.danger,
+        .cert-status.expired {
+            color: var(--ayodo-danger);
+        }
+
+        .cert-local-meta {
+            min-width: 0;
+            padding-top: 2px;
+        }
+
+        .cert-local-meta span {
+            display: block;
+            color: var(--ayodo-muted);
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .cert-local-meta strong {
+            display: block;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+
+        .chart-header {
+            margin-bottom: 0;
+        }
+
+        .cleanup-form {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 18px;
+        }
+
+        .cleanup-button {
+            appearance: none;
+            border: 1px solid var(--ayodo-line);
+            border-radius: 6px;
+            background: var(--ayodo-soft);
+            color: var(--ayodo-info);
+            cursor: pointer;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            min-height: 32px;
+            padding: 5px 10px;
+        }
+
+        .cleanup-button:hover,
+        .cleanup-button:focus-visible {
+            border-color: var(--ayodo-info);
+            color: var(--ayodo-primary);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .health-summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .health-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: flex-start;
+            margin-bottom: 14px;
+        }
+
+        .health-title {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: baseline;
+            margin-bottom: 0;
+        }
+
+        .health-title-status {
+            color: var(--ayodo-muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .health-toggle-form {
+            flex: 0 0 auto;
+        }
+
+        .health-toggle {
+            appearance: none;
+            border: 1px solid var(--ayodo-line);
+            border-radius: 6px;
+            background: var(--ayodo-soft);
+            color: var(--ayodo-info);
+            cursor: pointer;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            min-height: 32px;
+            padding: 5px 10px;
+        }
+
+        .health-toggle.off {
+            color: var(--ayodo-danger);
+        }
+
+        .health-toggle:hover,
+        .health-toggle:focus-visible {
+            border-color: var(--ayodo-info);
+            color: var(--ayodo-primary);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .health-pill {
+            border: 1px solid var(--ayodo-line);
+            border-radius: 6px;
+            background: var(--ayodo-soft);
+            padding: 6px 9px;
+            font-size: 13px;
+        }
+
+        .health-pill span {
+            color: var(--ayodo-muted);
+            margin-right: 4px;
+        }
+
+        .health-pill strong {
+            color: var(--ayodo-text);
+        }
+
+        .health-periods {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .health-period {
+            border: 1px solid var(--ayodo-line);
+            border-radius: 6px;
+            background: var(--ayodo-soft);
+            color: var(--ayodo-muted);
+            font-size: 13px;
+            font-weight: 700;
+            min-height: 30px;
+            padding: 5px 10px;
+            text-decoration: none;
+        }
+
+        .health-period:hover,
+        .health-period:focus-visible {
+            border-color: var(--ayodo-info);
+            color: var(--ayodo-primary);
+        }
+
+        .health-period.active {
+            border-color: var(--ayodo-primary);
+            background: color-mix(in srgb, var(--ayodo-primary) 14%, transparent);
+            color: var(--ayodo-primary);
+        }
+
+        .health-line-chart {
+            position: relative;
+            width: 100%;
+            min-height: 180px;
+            margin-top: 10px;
+            border-top: 1px solid var(--ayodo-line);
+            padding-top: 10px;
+        }
+
+        .health-line-chart svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .health-grid-line {
+            stroke: var(--ayodo-line);
+            stroke-width: 1;
+        }
+
+        .health-axis {
+            stroke: var(--ayodo-muted);
+            stroke-width: 1.2;
+        }
+
+        .health-line {
+            fill: none;
+            stroke: var(--ayodo-success);
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 3;
+        }
+
+        .health-dot {
+            fill: var(--ayodo-card);
+            stroke: var(--ayodo-success);
+            stroke-width: 2;
+        }
+
+        .health-dot.down {
+            fill: var(--ayodo-danger);
+            stroke: var(--ayodo-danger);
+        }
+
+        .health-axis-label {
+            fill: var(--ayodo-muted);
+            font-size: 11px;
+        }
+
+        .health-axis-label.x {
+            text-anchor: middle;
+        }
+
+        .health-tooltip {
+            position: absolute;
+            z-index: 2;
+            max-width: 260px;
+            border: 1px solid var(--ayodo-line);
+            border-radius: 6px;
+            background: var(--ayodo-card);
+            color: var(--ayodo-text);
+            box-shadow: 0 8px 22px rgba(0,0,0,0.22);
+            font-size: 12px;
+            line-height: 1.35;
+            padding: 8px 10px;
+            pointer-events: none;
+            transform: translate(-50%, calc(-100% - 10px));
+        }
+
+        .health-tooltip[hidden] {
+            display: none;
+        }
+
+        .health-tooltip-time {
+            color: var(--ayodo-muted);
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .health-card .health-summary {
+            margin-bottom: 10px;
+        }
+
+        .health-card .health-pill {
+            padding: 5px 7px;
+        }
+
+        .health-card .health-line-chart {
+            min-height: 150px;
+        }
+
+        .chart {
+            display: grid;
+            grid-template-columns: repeat(14, 1fr);
+            gap: 8px;
+            align-items: end;
+            height: 106px;
+            margin-top: 10px;
+            padding-top: 14px;
+            border-top: 1px solid var(--ayodo-line);
+        }
+
+        .bar-wrap {
+            display: grid;
+            gap: 6px;
+            align-items: end;
+            justify-items: center;
+            min-width: 0;
+            appearance: none;
+            border: 0;
+            padding: 0;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+            font: inherit;
+        }
+
+        .bar {
+            width: 100%;
+            max-width: 26px;
+            min-height: 4px;
+            border-radius: 4px 4px 0 0;
+            background: var(--ayodo-info);
+            opacity: 0.45;
+        }
+
+        .bar.has-events {
+            opacity: 1;
+        }
+
+        .bar.has-warning,
+        .bar.has-error {
+            background: var(--ayodo-warning);
+        }
+
+        .bar.has-error {
+            background: var(--ayodo-danger);
+        }
+
+        .bar-label {
+            color: var(--ayodo-muted);
+            font-size: 10px;
+            white-space: nowrap;
+        }
+
+        .bar-wrap:hover .bar,
+        .bar-wrap:focus-visible .bar,
+        .bar-wrap.active .bar {
+            box-shadow: 0 0 0 2px var(--ayodo-card), 0 0 0 4px var(--ayodo-info);
+        }
+
+        .events-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .events-filter {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--ayodo-muted);
+            font-size: 13px;
+        }
+
+        .filter-reset {
+            appearance: none;
+            border: 1px solid var(--ayodo-line);
+            border-radius: 6px;
+            background: var(--ayodo-soft);
+            color: var(--ayodo-text);
+            cursor: pointer;
+            font: inherit;
+            font-size: 13px;
+            min-height: 30px;
+            padding: 4px 9px;
+        }
+
+        .filter-reset:hover,
+        .filter-reset:focus-visible {
+            border-color: var(--ayodo-info);
+        }
+
+        .filter-reset[hidden],
+        .event[hidden] {
+            display: none;
+        }
+
+        .events {
+            display: grid;
+            gap: 8px;
+        }
+
+        .events-loader {
+            color: var(--ayodo-muted);
+            font-size: 13px;
+            padding: 12px 0 0;
+            text-align: center;
+        }
+
+        .event {
+            display: grid;
+            grid-template-columns: 92px 18px minmax(0, 1fr);
+            gap: 10px;
+            align-items: start;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--ayodo-line);
+        }
+
+        .event:last-child {
+            border-bottom: 0;
+        }
+
+        .event-time {
+            color: var(--ayodo-muted);
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .event-message {
+            overflow-wrap: anywhere;
+        }
+
+        .event-domain {
+            color: var(--ayodo-muted);
+            font-size: 12px;
+        }
+
+        .empty {
+            color: var(--ayodo-muted);
+            padding: 14px 0;
+        }
+
+        .backup-header {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            align-items: flex-start;
+            margin-bottom: 16px;
+        }
+
+        .backup-status {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .backup-error-detail {
+            color: var(--ayodo-danger);
+            margin: 10px 0 0;
+            overflow-wrap: anywhere;
+        }
+
+        .backup-form {
+            display: grid;
+            gap: 18px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .field {
+            display: grid;
+            gap: 7px;
+        }
+
+        .field[hidden] {
+            display: none;
+        }
+
+        .field.full {
+            grid-column: 1 / -1;
+        }
+
+        .field label,
+        .switch-label {
+            color: var(--ayodo-muted);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .field-hint {
+            color: var(--ayodo-muted);
+            font-size: 12px;
+            font-weight: 600;
+            line-height: 1.35;
+            margin-top: -2px;
+        }
+
+        .field select,
+        .field input {
+            width: 100%;
+            min-height: 40px;
+            border: 1px solid var(--ayodo-line);
+            border-radius: 6px;
+            background: var(--ayodo-card);
+            color: var(--ayodo-text);
+            font: inherit;
+            padding: 8px 10px;
+        }
+
+        .field select:focus,
+        .field input:focus {
+            border-color: var(--ayodo-primary);
+            outline: 2px solid color-mix(in srgb, var(--ayodo-primary) 20%, transparent);
+            outline-offset: 1px;
+        }
+
+        .switch-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .switch-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 32px;
+        }
+
+        .switch-label input {
+            accent-color: var(--ayodo-primary);
+            width: 18px;
+            height: 18px;
+        }
+
+        .switch-label input:disabled + span {
+            opacity: 0.62;
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .manual-backup-form {
+            margin-top: 14px;
+        }
+
+        .button {
+            appearance: none;
+            border: 1px solid var(--ayodo-line);
+            border-radius: 6px;
+            background: var(--ayodo-soft);
+            color: var(--ayodo-info);
+            cursor: pointer;
+            font: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            min-height: 38px;
+            padding: 8px 12px;
+        }
+
+        .button.primary {
+            border-color: var(--ayodo-primary);
+            background: var(--ayodo-primary);
+            color: var(--ayodo-card);
+        }
+
+        .button:hover,
+        .button:focus-visible {
+            filter: brightness(1.04);
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .backup-list {
+            display: grid;
+            gap: 8px;
+        }
+
+        .backup-item {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 28px;
+            gap: 10px;
+            align-items: center;
+            border-bottom: 1px solid var(--ayodo-line);
+            padding: 10px 0;
+        }
+
+        .backup-item:last-child {
+            border-bottom: 0;
+        }
+
+        .backup-name {
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        .backup-meta {
+            color: var(--ayodo-muted);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        .backup-cloud-icon {
+            align-items: center;
+            color: var(--ayodo-success);
+            display: inline-flex;
+            justify-content: center;
+            min-height: 28px;
+            position: relative;
+        }
+
+        .backup-cloud-icon svg {
+            fill: none;
+            height: 20px;
+            stroke: currentColor;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 2;
+            width: 20px;
+        }
+
+        .backup-cloud-icon::after {
+            background: var(--ayodo-text);
+            border-radius: 6px;
+            bottom: calc(100% + 8px);
+            color: var(--ayodo-card);
+            content: attr(data-tooltip);
+            font-size: 12px;
+            font-weight: 700;
+            left: 50%;
+            opacity: 0;
+            padding: 5px 8px;
+            pointer-events: none;
+            position: absolute;
+            transform: translateX(-50%) translateY(4px);
+            transition: opacity 120ms ease, transform 120ms ease;
+            white-space: nowrap;
+            z-index: 3;
+        }
+
+        .backup-cloud-icon:hover::after,
+        .backup-cloud-icon:focus-visible::after {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .backup-history {
+            display: grid;
+            gap: 8px;
+        }
+
+        .backup-history-item {
+            display: grid;
+            grid-template-columns: 92px 18px minmax(0, 1fr);
+            gap: 10px;
+            align-items: start;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--ayodo-line);
+        }
+
+        .backup-history-item:last-child {
+            border-bottom: 0;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            body,
+            .card,
+            .cert-item {
+                transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+            }
+        }
+
+        @media (max-width: 820px) {
+            main {
+                width: min(100% - 24px, 1180px);
+                padding-top: 20px;
+            }
+
+            header {
+                display: block;
+            }
+
+            .tabs {
+                overflow-x: auto;
+            }
+
+            .span-7,
+            .span-6,
+            .span-5,
+            .span-3,
+            .span-12 {
+                grid-column: span 12;
+            }
+
+            .cert-card {
+                order: 1;
+            }
+
+            .health-card {
+                order: 3;
+            }
+
+            .events-chart-card {
+                order: 4;
+            }
+
+            .events-list-card {
+                order: 5;
+            }
+
+            .cert-item {
+                grid-template-columns: 96px minmax(0, 1fr);
+                gap: 12px;
+            }
+
+            .cert-summary-row {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .gauge {
+                width: 88px;
+                height: 88px;
+            }
+
+            .event {
+                grid-template-columns: 72px 16px minmax(0, 1fr);
+            }
+
+            .backup-header {
+                display: grid;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .backup-item {
+                grid-template-columns: minmax(0, 1fr) 28px;
+            }
+
+            .backup-history-item {
+                grid-template-columns: 72px 16px minmax(0, 1fr);
+            }
+        }
+
+        @media (max-width: 560px) {
+            .health-header {
+                display: grid;
+            }
+
+            .chart {
+                gap: 4px;
+            }
+
+            .bar-label {
+                font-size: 9px;
+                transform: rotate(-45deg);
+                transform-origin: center;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <div class="title-row">
+                <h1><a class="title-link" href="/config/app/b584b2dd_hayodo/info?store=true" target="_blank" rel="noreferrer">Ayodo</a></h1>
+                {% if version %}<span class="version-badge">v{{ version }}</span>{% endif %}
+            </div>
+            <p class="muted">Внешний доступ к Home Assistant</p>
+        </div>
+        <span class="badge {{ access.state }}">
+            <span class="dot {{ access.state }}"></span>
+            {{ access.label }}
+        </span>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Разделы Ayodo">
+        <button class="tab-button active" id="tab-main" type="button" role="tab" aria-selected="true" aria-controls="main-info" data-tab-target="main-info">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"></path><path d="M5 10.5V20h14v-9.5"></path><path d="M9 20v-6h6v6"></path></svg>
+            Основная информация
+        </button>
+        <button class="tab-button" id="tab-backups" type="button" role="tab" aria-selected="false" aria-controls="backups" data-tab-target="backups" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"></ellipse><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"></path><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"></path></svg>
+            Бэкапы
+        </button>
+    </nav>
+
+    <section class="tab-panel active" id="main-info" role="tabpanel" aria-labelledby="tab-main">
+    <div class="grid">
+        <article class="card span-12 cert-card">
+            <h2>Сертификат</h2>
+            {% if certs %}
+                <div class="cert-list">
+                    {% for item in certs %}
+                        <section class="cert-item {{ item.status }}">
+                            <div class="gauge" style="--value: {{ item.progress }}">
+                                <div>
+                                    <strong>{{ item.days }}</strong>
+                                    <span>дней</span>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="cert-summary-row">
+                                    <div class="domain-list">
+                                        {% for domain in item.domains %}
+                                            <a class="cert-domain-link" href="https://{{ domain }}" target="_blank" rel="noreferrer">{{ domain }}</a>
+                                        {% endfor %}
+                                    </div>
+                                    {% if loop.first %}
+                                        <div class="cert-local-meta">
+                                            <span>Локальный адрес Home Assistant</span>
+                                            <strong>
+                                                {% if access.local_url %}
+                                                    <a class="meta-link" href="{{ access.local_url }}" target="_blank" rel="noreferrer">{{ access.local_address }}</a>
+                                                {% else %}
+                                                    нет данных
+                                                {% endif %}
+                                            </strong>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="cert-dates">
+                                    <span class="cert-detail">
+                                        <span class="cert-detail-label">Действителен с</span>
+                                        <span class="cert-detail-value">{{ item.start }}</span>
+                                    </span>
+                                    <span class="cert-detail">
+                                        <span class="cert-detail-label">Действителен до</span>
+                                        <span class="cert-detail-value">{{ item.end }}</span>
+                                    </span>
+                                    <span class="cert-detail cert-status {{ item.status }}">
+                                        {% if item.status == "expired" %}
+                                            Недействителен
+                                        {% elif item.status == "danger" %}
+                                            Требует продления
+                                        {% elif item.status == "warning" %}
+                                            Скоро продление
+                                        {% else %}
+                                            Действителен
+                                        {% endif %}
+                                    </span>
+                                </div>
+                            </div>
+                        </section>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty">Сертификаты пока не найдены.</p>
+            {% endif %}
+        </article>
+
+        <article class="card span-6 events-chart-card">
+            <div class="chart-header">
+                <div>
+                    <h2>События за 14 дней</h2>
+                    <p class="muted">Проверки сертификата, подключение и ошибки.</p>
+                </div>
+            </div>
+            <div class="chart">
+                {% for item in chart %}
+                    <button class="bar-wrap" type="button" data-chart-date="{{ item.iso_date }}" data-chart-label="{{ item.label }}" aria-pressed="false" title="{{ item.label }}: {{ item.total }}">
+                        <div class="bar {% if item.total %}has-events{% endif %} {% if item.warning %}has-warning{% endif %} {% if item.error %}has-error{% endif %}" style="height: {{ item.height }}px"></div>
+                        <span class="bar-label">{{ item.label }}</span>
+                    </button>
+                {% endfor %}
+            </div>
+            <form class="cleanup-form" action="./cleanup-events" method="post" data-ingress-action="cleanup-events">
+                <button class="cleanup-button" type="submit">Очистить данные старше 14 дней</button>
+            </form>
+        </article>
+
+        <article class="card span-6 health-card" id="health" data-health-period="{% for period in health.periods %}{% if period.active %}{{ period.key }}{% endif %}{% endfor %}">
+            <div class="health-header">
+                <div>
+                    <h2 class="health-title">Health Check <span class="health-title-status">{{ health.status_label }}</span></h2>
+                </div>
+                <form class="health-toggle-form" action="./toggle-healthcheck" method="post" data-ingress-action="toggle-healthcheck">
+                    <button class="health-toggle {% if not health.enabled %}off{% endif %}" type="submit">
+                        {% if health.enabled %}Выключить{% else %}Включить{% endif %}
+                    </button>
+                </form>
+            </div>
+            {% if health.url %}
+                <div class="health-summary">
+                    <div class="health-pill">
+                        <span>Доступность</span>
+                        <strong id="health-availability">{% if health.availability is not none %}{{ health.availability }}%{% else %}нет данных{% endif %}</strong>
+                    </div>
+                    <div class="health-pill">
+                        <span>Среднее время</span>
+                        <strong id="health-avg">{% if health.avg_ms is not none %}{{ health.avg_ms }} мс{% else %}нет данных{% endif %}</strong>
+                    </div>
+                    <div class="health-pill">
+                        <span>Последняя проверка</span>
+                        <strong id="health-latest">
+                            {% if health.latest %}
+                                {% if health.latest.ok %}{{ health.latest.elapsed_ms }} мс{% else %}недоступен{% endif %}
+                            {% else %}
+                                нет данных
+                            {% endif %}
+                        </strong>
+                    </div>
+                </div>
+                <div class="health-periods" role="group" aria-label="Период графика Health Check">
+                    {% for period in health.periods %}
+                        <a class="health-period {% if period.active %}active{% endif %}" href="./?health_period={{ period.key }}" data-health-period-option="{{ period.key }}" {% if period.active %}aria-current="true"{% endif %}>{{ period.label }}</a>
+                    {% endfor %}
+                </div>
+                <div class="health-line-chart" id="health-line-chart" {% if not health.points %}hidden{% endif %}>
+                    <svg id="health-line-svg" viewBox="0 0 {{ health.chart_width }} {{ health.chart_height }}" role="img" aria-label="График времени ответа Home Assistant">
+                        {% for line in health.grid_lines %}
+                            <line class="health-grid-line" x1="{{ health.axis_x }}" y1="{{ line.y }}" x2="{{ health.chart_width - health.axis_x }}" y2="{{ line.y }}"></line>
+                        {% endfor %}
+                        <line class="health-axis" x1="{{ health.axis_x }}" y1="18" x2="{{ health.axis_x }}" y2="{{ health.axis_y }}"></line>
+                        <line class="health-axis" x1="{{ health.axis_x }}" y1="{{ health.axis_y }}" x2="{{ health.chart_width - health.axis_x }}" y2="{{ health.axis_y }}"></line>
+                        {% for label in health.y_labels %}
+                            <text class="health-axis-label" x="4" y="{{ label.y }}">{{ label.value }}</text>
+                        {% endfor %}
+                        {% for label in health.x_labels %}
+                            <text class="health-axis-label x" x="{{ label.x }}" y="{{ health.chart_height - 2 }}">{{ label.label }}</text>
+                        {% endfor %}
+                        {% if health.line_points %}
+                            <polyline class="health-line" points="{{ health.line_points }}"></polyline>
+                        {% endif %}
+                        {% for point in health.points %}
+                            <circle class="health-dot {% if not point.ok %}down{% endif %}" cx="{{ point.x }}" cy="{{ point.y }}" r="{% if point.ok %}3.5{% else %}4.5{% endif %}" tabindex="0" data-health-time="{{ point.timestamp }}" data-health-label="{{ point.label }}" data-health-value="{% if point.ok %}{{ point.elapsed_ms }} мс · HTTP {{ point.status_code }}{% else %}недоступен{% if point.error %}: {{ point.error }}{% endif %}{% endif %}">
+                                <title>{{ point.label }} · {% if point.ok %}{{ point.elapsed_ms }} мс · HTTP {{ point.status_code }}{% else %}недоступен{% if point.error %}: {{ point.error }}{% endif %}{% endif %}</title>
+                            </circle>
+                        {% endfor %}
+                    </svg>
+                    <div class="health-tooltip" id="health-tooltip" hidden></div>
+                </div>
+                <p class="empty" id="health-empty" {% if health.points %}hidden{% endif %}>Проверки появятся через несколько минут после запуска аддона.</p>
+            {% else %}
+                <p class="empty">Основной домен пока не получен, проверять доступность нечего.</p>
+            {% endif %}
+        </article>
+
+        <article class="card span-12 events-list-card">
+            <div class="events-header">
+                <div>
+                    <h2>Последние события</h2>
+                    <p class="events-filter" id="events-filter-label">Показаны все события</p>
+                </div>
+                <button class="filter-reset" id="events-filter-reset" type="button" hidden>Показать все</button>
+            </div>
+            {% if events %}
+                <div class="events" id="events-list">
+                    {% for event in events %}
+                        <section class="event" data-event-date="{{ event.date or "" }}" data-event-key="{{ event.ts or "" }}|{{ event.type or "" }}|{{ event.message }}|{{ event.domain or "" }}">
+                            <time class="event-time">{{ event.time or "раньше" }}</time>
+                            <span class="dot {{ event.status }}"></span>
+                            <div>
+                                <div class="event-message">{{ event.message }}{% if event.domain %}<span class="event-domain"> for {{ event.domain }}</span>{% endif %}</div>
+                            </div>
+                        </section>
+                    {% endfor %}
+                </div>
+                <div class="events-loader" id="events-loader" data-next-offset="{{ events_next_offset }}" data-has-more="{{ 'true' if events_has_more else 'false' }}">
+                    {% if events_has_more %}Прокрутите ниже, чтобы загрузить ещё события{% endif %}
+                </div>
+                <p class="empty" id="events-empty-filter" hidden>За выбранный день событий нет.</p>
+            {% else %}
+                <p class="empty">Событий пока нет. Они появятся после запуска аддона, подключения или проверки сертификата.</p>
+            {% endif %}
+        </article>
+    </div>
+    </section>
+
+    <section class="tab-panel" id="backups" role="tabpanel" aria-labelledby="tab-backups" hidden>
+        <div class="grid">
+            <article class="card span-12">
+                <div class="backup-header">
+                    <div>
+                        <h2>Бэкапы Home Assistant</h2>
+                        <p class="muted">Создаются штатным Supervisor и сохраняются в локальном хранилище Home Assistant.</p>
+                    </div>
+                    <div class="backup-status">
+                        <span class="health-pill">
+                            <span>Авто</span>
+                            <strong>{% if backup.config.enabled %}включено{% else %}выключено{% endif %}</strong>
+                        </span>
+                        <span class="health-pill">
+                            <span>Расписание</span>
+                            <strong>{{ backup.frequency_label }}</strong>
+                        </span>
+                        <span class="health-pill">
+                            <span>Следующий запуск</span>
+                            <strong>{{ backup.next_run or "не запланирован" }}</strong>
+                        </span>
+                        <span class="health-pill">
+                            <span>Ayodo token</span>
+                            <strong>{% if backup.token_configured %}настроен{% else %}не настроен{% endif %}</strong>
+                        </span>
+                    </div>
+                </div>
+
+                {% if backup.state.running %}
+                    <p class="badge unknown"><span class="spinner" aria-hidden="true"></span>Создание бэкапа запущено</p>
+                    <div class="backup-progress" data-local-progress>
+                        <div class="backup-progress-meta">
+                            <span data-local-progress-stage>{{ backup.state.local_progress_stage or backup.state.progress_stage or "Подготовка" }}</span>
+                            <span data-local-progress-value>{{ backup.state.local_progress or backup.state.progress or 0 }}%</span>
+                        </div>
+                        <div class="backup-progress-track" role="progressbar" aria-label="Прогресс создания локального бэкапа" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ backup.state.local_progress or backup.state.progress or 0 }}" data-local-progress-track>
+                            <div class="backup-progress-bar" style="width: {{ backup.state.local_progress or backup.state.progress or 0 }}%" data-local-progress-bar></div>
+                        </div>
+                    </div>
+                    <div class="backup-progress" data-cloud-progress {% if backup.state.phase != "cloud" and not backup.state.cloud_progress_stage %}hidden{% endif %}>
+                        <div class="backup-progress-meta">
+                            <span data-cloud-progress-stage>{{ backup.state.cloud_progress_stage or "Загрузка в облако Ayodo" }}</span>
+                            <span data-cloud-progress-value>{{ backup.state.cloud_progress or 0 }}%</span>
+                        </div>
+                        <div class="backup-progress-track" role="progressbar" aria-label="Прогресс загрузки бэкапа в облако" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ backup.state.cloud_progress or 0 }}" data-cloud-progress-track>
+                            <div class="backup-progress-bar" style="width: {{ backup.state.cloud_progress or 0 }}%" data-cloud-progress-bar></div>
+                        </div>
+                    </div>
+                {% elif backup.state.last_status == "success" and backup.state.last_cloud_status == "success" %}
+                    <p class="badge success"><span class="dot success"></span>Бэкап создан и загружен в облако Ayodo</p>
+                {% elif backup.state.last_status == "success" and backup.state.last_cloud_status == "error" %}
+                    <p class="badge error"><span class="dot error"></span>Локальный бэкап создан, но загрузка в облако не удалась</p>
+                    {% if backup.state.last_cloud_error %}
+                        <p class="backup-error-detail">{{ backup.state.last_cloud_error }}</p>
+                    {% endif %}
+                {% elif backup.state.last_status == "success" %}
+                    <p class="badge success"><span class="dot success"></span>Последний бэкап создан {{ backup.state.last_name }}</p>
+                {% elif backup.state.last_status == "error" %}
+                    <p class="badge error"><span class="dot error"></span>Ошибка создания бэкапа</p>
+                    {% if backup.state.last_error %}
+                        <p class="backup-error-detail">{{ backup.state.last_error }}</p>
+                    {% endif %}
+                {% endif %}
+            </article>
+
+            <article class="card span-6">
+                <h2>Настройки</h2>
+                <form class="backup-form" action="./backups/config" method="post" data-ingress-action="backups/config" data-json-submit>
+                    <div class="switch-row">
+                        <label class="switch-label">
+                            <input type="checkbox" name="enabled" {% if backup.config.enabled %}checked{% endif %}>
+                            <span>Автоматическое создание</span>
+                        </label>
+                        <label class="switch-label">
+                            <input type="checkbox" name="cloud_upload" data-cloud-upload {% if backup.config.cloud_upload %}checked{% endif %}>
+                            <span>Сохранять в облаке Ayodo</span>
+                        </label>
+                        <label class="switch-label" title="При сохранении в облако Ayodo база Home Assistant всегда исключается, чтобы не отправлять исторические данные.">
+                            <input type="checkbox" name="exclude_database" data-exclude-database {% if backup.config.exclude_database %}checked{% endif %}>
+                            <span>Исключить базу Home Assistant</span>
+                        </label>
+                        <label class="switch-label">
+                            <input type="checkbox" name="compressed" {% if backup.config.compressed %}checked{% endif %}>
+                            <span>Сжимать архив</span>
+                        </label>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="backup-frequency">Частота</label>
+                            <select id="backup-frequency" name="frequency">
+                                <option value="daily" {% if backup.config.frequency == "daily" %}selected{% endif %}>Ежедневно</option>
+                                <option value="weekly" {% if backup.config.frequency == "weekly" %}selected{% endif %}>Еженедельно</option>
+                            </select>
+                        </div>
+                        <div class="field" data-backup-time-field>
+                            <label for="backup-time">Время запуска</label>
+                            <select id="backup-time" name="time">
+                                {% for time_value in ["00:00","01:00","02:00","03:00","04:00","05:00","06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00","23:00"] %}
+                                    <option value="{{ time_value }}" {% if backup.config.time == time_value %}selected{% endif %}>{{ time_value }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="field" data-backup-weekday-field>
+                            <label for="backup-weekday">День недели</label>
+                            <select id="backup-weekday" name="weekday">
+                                <option value="0" {% if backup.config.weekday == 0 %}selected{% endif %}>Понедельник</option>
+                                <option value="1" {% if backup.config.weekday == 1 %}selected{% endif %}>Вторник</option>
+                                <option value="2" {% if backup.config.weekday == 2 %}selected{% endif %}>Среда</option>
+                                <option value="3" {% if backup.config.weekday == 3 %}selected{% endif %}>Четверг</option>
+                                <option value="4" {% if backup.config.weekday == 4 %}selected{% endif %}>Пятница</option>
+                                <option value="5" {% if backup.config.weekday == 5 %}selected{% endif %}>Суббота</option>
+                                <option value="6" {% if backup.config.weekday == 6 %}selected{% endif %}>Воскресенье</option>
+                            </select>
+                        </div>
+                        <div class="field full">
+                            <label for="backup-password">Пароль архива</label>
+                            <p class="field-hint">При выгрузке бэкапа в облако настоятельно рекомендуется добавлять пароль, так как в бэкапе содержатся чувствительные данные.</p>
+                            <input id="backup-password" name="password" type="password" value="" autocomplete="new-password" placeholder="{% if backup.config.password %}Пароль задан, оставьте пустым чтобы не менять{% else %}Не задан{% endif %}">
+                        </div>
+                    </div>
+
+                    {% if backup.config.password %}
+                        <label class="switch-label">
+                            <input type="checkbox" name="clear_password">
+                            <span>Удалить сохранённый пароль архива</span>
+                        </label>
+                    {% endif %}
+
+                    <div class="form-actions">
+                        <button class="button primary" type="submit">Сохранить настройки</button>
+                    </div>
+                </form>
+            </article>
+
+            <article class="card span-6">
+                <h2>Ручное создание</h2>
+                <p class="muted">Создаёт полный локальный бэкап в Home Assistant по сохранённым настройкам.</p>
+                <form class="form-actions manual-backup-form" action="./backups/create" method="post" data-ingress-action="backups/create" data-json-submit>
+                    <button class="button primary" type="submit" {% if backup.state.running %}disabled{% endif %}>Создать сейчас</button>
+                </form>
+
+                <h2 style="margin-top: 22px;">Последние локальные бэкапы</h2>
+                {% if backup.api_error %}
+                    <p class="empty">Supervisor API недоступен: {{ backup.api_error }}</p>
+                {% elif backup.local_backups %}
+                    <div class="backup-list">
+                        {% for item in backup.local_backups %}
+                            <section class="backup-item">
+                                <div>
+                                    <div class="backup-name">{{ item.name or item.slug }}</div>
+                                    <div class="backup-meta">
+                                        <span>{{ item.date or "без даты" }}</span>
+                                        <span>{{ item.type }}</span>
+                                        {% if item.size %}<span>{{ item.size }}</span>{% endif %}
+                                        {% if item.protected %}<span title="Backup помечен Home Assistant как protected. Это не обязательно пароль из настроек Ayodo.">защищён</span>{% endif %}
+                                    </div>
+                                </div>
+                                {% if item.cloud_uploaded %}
+                                    <span class="backup-cloud-icon" data-tooltip="Загружено в облако" tabindex="0" aria-label="Загружено в облако">
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 19H8a5 5 0 1 1 .7-9.95 6.5 6.5 0 0 1 12.05 3.45A3.25 3.25 0 0 1 17.5 19Z"></path><path d="m9.5 13.5 2 2 4-4"></path></svg>
+                                    </span>
+                                {% else %}
+                                    <span aria-hidden="true"></span>
+                                {% endif %}
+                            </section>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty">Локальных бэкапов пока нет.</p>
+                {% endif %}
+            </article>
+
+            <article class="card span-12">
+                <h2>История создания бэкапов</h2>
+                {% if backup.history %}
+                    <div class="backup-history">
+                        {% for item in backup.history %}
+                            <section class="backup-history-item">
+                                <time class="event-time">{{ item.time or "раньше" }}</time>
+                                <span class="dot {% if item.status == "success" %}success{% else %}error{% endif %}"></span>
+                                <div>
+                                    <div class="event-message">
+                                        {{ item.display_message or item.message }}
+                                        {% if item.name %}<span class="event-domain"> · {{ item.name }}</span>{% endif %}
+                                        {% if item.error %}<span class="event-domain"> · {{ item.error }}</span>{% endif %}
+                                    </div>
+                                </div>
+                            </section>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty">История появится после первого ручного или автоматического запуска.</p>
+                {% endif %}
+            </article>
+        </div>
+    </section>
+</main>
+<script>
+    const ayodoIngressUrl = (path) => {
+        const basePath = window.location.pathname.endsWith("/")
+            ? window.location.pathname
+            : `${window.location.pathname}/`;
+        return new URL(path, `${window.location.origin}${basePath}`).toString();
+    };
+
+    (() => {
+        document.querySelectorAll("form[data-ingress-action]").forEach((form) => {
+            form.action = ayodoIngressUrl(form.dataset.ingressAction);
+        });
+    })();
+
+    (() => {
+        const formPayload = (form) => {
+            const payload = {};
+            form.querySelectorAll("input[name], select[name], textarea[name]").forEach((field) => {
+                if (field.type === "checkbox") {
+                    payload[field.name] = field.checked;
+                    return;
+                }
+                payload[field.name] = field.value;
+            });
+            return payload;
+        };
+
+        const reloadBackupsTab = () => {
+            if (window.location.hash !== "#backups") {
+                history.replaceState(null, "", "#backups");
+            }
+            window.location.reload();
+        };
+
+        document.querySelectorAll("form[data-json-submit]").forEach((form) => {
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                const submitButton = form.querySelector('button[type="submit"]');
+                if (submitButton) {
+                    submitButton.disabled = true;
+                }
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: "POST",
+                        headers: {
+                            "Accept": "application/json",
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify(formPayload(form)),
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+
+                    reloadBackupsTab();
+                } catch (error) {
+                    form.submit();
+                }
+            });
+        });
+    })();
+
+    (() => {
+        const localProgress = document.querySelector("[data-local-progress]");
+        if (!localProgress) {
+            return;
+        }
+
+        const cloudProgress = document.querySelector("[data-cloud-progress]");
+        const localStage = document.querySelector("[data-local-progress-stage]");
+        const localValue = document.querySelector("[data-local-progress-value]");
+        const localTrack = document.querySelector("[data-local-progress-track]");
+        const localBar = document.querySelector("[data-local-progress-bar]");
+        const cloudStage = document.querySelector("[data-cloud-progress-stage]");
+        const cloudValue = document.querySelector("[data-cloud-progress-value]");
+        const cloudTrack = document.querySelector("[data-cloud-progress-track]");
+        const cloudBar = document.querySelector("[data-cloud-progress-bar]");
+        let cloudAnimatedPercent = null;
+        let cloudAnimationTimer = null;
+
+        const percentValue = (value) => {
+            const rawProgress = Number(value || 0);
+            return Math.max(0, Math.min(100, Number.isFinite(rawProgress) ? rawProgress : 0));
+        };
+
+        const updateBar = (stage, value, track, bar, progress, label) => {
+            const percent = percentValue(progress);
+            if (stage) {
+                stage.textContent = label;
+            }
+            if (value) {
+                value.textContent = `${percent}%`;
+            }
+            if (track) {
+                track.setAttribute("aria-valuenow", String(percent));
+            }
+            if (bar) {
+                bar.style.width = `${percent}%`;
+            }
+        };
+
+        const renderCloudProgress = (progress, label) => {
+            updateBar(
+                cloudStage,
+                cloudValue,
+                cloudTrack,
+                cloudBar,
+                progress,
+                label || "Загрузка в облако Ayodo",
+            );
+        };
+
+        const stopCloudAnimation = () => {
+            if (cloudAnimationTimer) {
+                window.clearInterval(cloudAnimationTimer);
+                cloudAnimationTimer = null;
+            }
+        };
+
+        const startCloudAnimation = (initialProgress, label) => {
+            cloudAnimatedPercent = Math.max(
+                percentValue(initialProgress),
+                cloudAnimatedPercent === null ? 0 : cloudAnimatedPercent,
+            );
+            renderCloudProgress(cloudAnimatedPercent, label);
+            if (cloudAnimationTimer) {
+                return;
+            }
+            cloudAnimationTimer = window.setInterval(() => {
+                if (cloudAnimatedPercent === null) {
+                    cloudAnimatedPercent = 0;
+                }
+                const distance = 99 - cloudAnimatedPercent;
+                if (distance <= 0.15) {
+                    cloudAnimatedPercent = 98.9;
+                } else {
+                    cloudAnimatedPercent += Math.max(0.05, distance * 0.055);
+                }
+                renderCloudProgress(Math.min(98.9, cloudAnimatedPercent).toFixed(1), label);
+            }, 450);
+        };
+
+        const updateProgress = (state) => {
+            const localProgressValue = state.local_progress !== undefined
+                ? state.local_progress
+                : state.progress;
+            const cloudProgressValue = state.cloud_progress || 0;
+            const showCloudProgress = state.phase === "cloud" || Boolean(state.cloud_progress_stage) || percentValue(cloudProgressValue) > 0;
+            const cloudLabel = state.cloud_progress_stage || "Загрузка в облако Ayodo";
+            updateBar(
+                localStage,
+                localValue,
+                localTrack,
+                localBar,
+                localProgressValue,
+                state.local_progress_stage || state.progress_stage || "Создание локального бэкапа",
+            );
+            if (state.phase === "cloud" && state.running && percentValue(cloudProgressValue) < 100) {
+                startCloudAnimation(cloudProgressValue, cloudLabel);
+            } else {
+                stopCloudAnimation();
+                cloudAnimatedPercent = percentValue(cloudProgressValue);
+                renderCloudProgress(cloudProgressValue, cloudLabel);
+            }
+            if (cloudProgress) {
+                cloudProgress.hidden = !showCloudProgress;
+            }
+        };
+
+        const pollStatus = async () => {
+            try {
+                const response = await fetch(ayodoIngressUrl("backups/status"), {
+                    headers: { "Accept": "application/json" },
+                });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                const state = await response.json();
+                updateProgress(state);
+                if (!state.running) {
+                    stopCloudAnimation();
+                    if (window.location.hash !== "#backups") {
+                        history.replaceState(null, "", "#backups");
+                    }
+                    window.location.reload();
+                    return;
+                }
+            } catch (error) {
+                return;
+            }
+            window.setTimeout(pollStatus, 2000);
+        };
+
+        pollStatus();
+    })();
+
+    (() => {
+        const themeVars = [
+            "primary-color",
+            "primary-background-color",
+            "secondary-background-color",
+            "primary-text-color",
+            "secondary-text-color",
+            "card-background-color",
+            "divider-color",
+            "success-color",
+            "warning-color",
+            "error-color",
+            "info-color",
+        ];
+
+        const applyHomeAssistantTheme = () => {
+            try {
+                if (window.parent === window || !window.parent.document) {
+                    return;
+                }
+
+                const parentRoot = window.parent.document.documentElement;
+                const parentStyle = window.parent.getComputedStyle(parentRoot);
+                const localRoot = document.documentElement;
+
+                themeVars.forEach((name) => {
+                    const value = parentStyle.getPropertyValue(`--${name}`).trim();
+                    if (value) {
+                        localRoot.style.setProperty(`--${name}`, value);
+                    }
+                });
+            } catch (error) {
+                return;
+            }
+        };
+
+        applyHomeAssistantTheme();
+        window.addEventListener("focus", applyHomeAssistantTheme);
+        document.addEventListener("visibilitychange", applyHomeAssistantTheme);
+
+        try {
+            const parentRoot = window.parent.document.documentElement;
+            new MutationObserver(applyHomeAssistantTheme).observe(parentRoot, {
+                attributes: true,
+                attributeFilter: ["class", "style"],
+            });
+        } catch (error) {
+            return;
+        }
+    })();
+
+    (() => {
+        const buttons = Array.from(document.querySelectorAll("[data-tab-target]:not([hidden])"));
+        const panels = Array.from(document.querySelectorAll(".tab-panel"));
+        if (!buttons.length || !panels.length) {
+            return;
+        }
+
+        const activateTab = (targetId) => {
+            buttons.forEach((button) => {
+                const isActive = button.dataset.tabTarget === targetId;
+                button.classList.toggle("active", isActive);
+                button.setAttribute("aria-selected", String(isActive));
+            });
+            panels.forEach((panel) => {
+                panel.hidden = panel.id !== targetId;
+            });
+            if (targetId === "backups" && window.location.hash !== "#backups") {
+                history.replaceState(null, "", "#backups");
+            }
+            if (targetId === "main-info" && window.location.hash) {
+                history.replaceState(null, "", window.location.pathname + window.location.search);
+            }
+        };
+
+        buttons.forEach((button) => {
+            button.addEventListener("click", () => activateTab(button.dataset.tabTarget));
+        });
+
+        if (window.location.hash === "#backups") {
+            history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+    })();
+
+    (() => {
+        const frequency = document.getElementById("backup-frequency");
+        const weekdayField = document.querySelector("[data-backup-weekday-field]");
+        const timeField = document.querySelector("[data-backup-time-field]");
+        if (!frequency || !weekdayField || !timeField) {
+            return;
+        }
+
+        const updateFields = () => {
+            const value = frequency.value;
+            weekdayField.hidden = value !== "weekly";
+            timeField.hidden = false;
+        };
+
+        frequency.addEventListener("change", updateFields);
+        updateFields();
+    })();
+
+    (() => {
+        const cloudUpload = document.querySelector("[data-cloud-upload]");
+        const excludeDatabase = document.querySelector("[data-exclude-database]");
+        if (!cloudUpload || !excludeDatabase) {
+            return;
+        }
+
+        const updateDatabaseOption = () => {
+            if (cloudUpload.checked) {
+                excludeDatabase.checked = true;
+                excludeDatabase.disabled = true;
+                return;
+            }
+            excludeDatabase.disabled = false;
+        };
+
+        cloudUpload.addEventListener("change", updateDatabaseOption);
+        updateDatabaseOption();
+    })();
+
+    (() => {
+        const healthCard = document.getElementById("health");
+        const chart = document.getElementById("health-line-chart");
+        const svg = document.getElementById("health-line-svg");
+        const tooltip = document.getElementById("health-tooltip");
+        const empty = document.getElementById("health-empty");
+        const availability = document.getElementById("health-availability");
+        const average = document.getElementById("health-avg");
+        const latest = document.getElementById("health-latest");
+        const titleStatus = document.querySelector(".health-title-status");
+        const periodControls = Array.from(document.querySelectorAll("[data-health-period-option]"));
+        if (!healthCard || !chart || !svg || !tooltip || !empty) {
+            return;
+        }
+
+        const svgNs = "http://www.w3.org/2000/svg";
+
+        const svgElement = (name, attrs = {}, text = "") => {
+            const element = document.createElementNS(svgNs, name);
+            Object.entries(attrs).forEach(([key, value]) => {
+                element.setAttribute(key, String(value));
+            });
+            if (text !== "") {
+                element.textContent = text;
+            }
+            return element;
+        };
+
+        const formatTime = (rawValue, fallback) => {
+            if (!rawValue) {
+                return fallback || "";
+            }
+            const date = new Date(rawValue);
+            if (Number.isNaN(date.getTime())) {
+                return fallback || rawValue;
+            }
+            return date.toLocaleString(undefined, {
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+            });
+        };
+
+        const pointValue = (point) => {
+            if (point.ok) {
+                return `${point.elapsed_ms} мс · HTTP ${point.status_code || ""}`.trim();
+            }
+            return point.error ? `недоступен: ${point.error}` : "недоступен";
+        };
+
+        const showTooltip = (point) => {
+            const chartRect = chart.getBoundingClientRect();
+            const pointRect = point.getBoundingClientRect();
+            const left = pointRect.left - chartRect.left + pointRect.width / 2;
+            const top = pointRect.top - chartRect.top;
+
+            tooltip.innerHTML = `<span class="health-tooltip-time">${formatTime(point.dataset.healthTime, point.dataset.healthLabel)}</span><strong>${point.dataset.healthValue || ""}</strong>`;
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = `${top}px`;
+            tooltip.hidden = false;
+        };
+
+        const hideTooltip = () => {
+            tooltip.hidden = true;
+        };
+
+        const bindHealthDots = () => {
+            chart.querySelectorAll(".health-dot").forEach((point) => {
+                point.addEventListener("mouseenter", () => showTooltip(point));
+                point.addEventListener("focus", () => showTooltip(point));
+                point.addEventListener("mouseleave", hideTooltip);
+                point.addEventListener("blur", hideTooltip);
+            });
+        };
+
+        const renderHealth = (health) => {
+            if (titleStatus && health.status_label) {
+                titleStatus.textContent = health.status_label;
+            }
+            if (availability) {
+                availability.textContent = health.availability === null || health.availability === undefined ? "нет данных" : `${health.availability}%`;
+            }
+            if (average) {
+                average.textContent = health.avg_ms === null || health.avg_ms === undefined ? "нет данных" : `${health.avg_ms} мс`;
+            }
+            if (latest) {
+                latest.textContent = health.latest ? (health.latest.ok ? `${health.latest.elapsed_ms} мс` : "недоступен") : "нет данных";
+            }
+
+            if (!health.points || !health.points.length) {
+                chart.hidden = true;
+                empty.hidden = false;
+                hideTooltip();
+                return;
+            }
+
+            chart.hidden = false;
+            empty.hidden = true;
+            hideTooltip();
+            svg.setAttribute("viewBox", `0 0 ${health.chart_width} ${health.chart_height}`);
+            svg.replaceChildren();
+
+            (health.grid_lines || []).forEach((line) => {
+                svg.appendChild(svgElement("line", {
+                    class: "health-grid-line",
+                    x1: health.axis_x,
+                    y1: line.y,
+                    x2: health.chart_width - health.axis_x,
+                    y2: line.y,
+                }));
+            });
+
+            svg.appendChild(svgElement("line", {
+                class: "health-axis",
+                x1: health.axis_x,
+                y1: 18,
+                x2: health.axis_x,
+                y2: health.axis_y,
+            }));
+            svg.appendChild(svgElement("line", {
+                class: "health-axis",
+                x1: health.axis_x,
+                y1: health.axis_y,
+                x2: health.chart_width - health.axis_x,
+                y2: health.axis_y,
+            }));
+
+            (health.y_labels || []).forEach((label) => {
+                svg.appendChild(svgElement("text", { class: "health-axis-label", x: 4, y: label.y }, label.value));
+            });
+            (health.x_labels || []).forEach((label) => {
+                svg.appendChild(svgElement("text", { class: "health-axis-label x", x: label.x, y: health.chart_height - 2 }, label.label));
+            });
+
+            if (health.line_points) {
+                svg.appendChild(svgElement("polyline", { class: "health-line", points: health.line_points }));
+            }
+
+            health.points.forEach((point) => {
+                const circle = svgElement("circle", {
+                    class: `health-dot ${point.ok ? "" : "down"}`.trim(),
+                    cx: point.x,
+                    cy: point.y,
+                    r: point.ok ? 3.5 : 4.5,
+                    tabindex: 0,
+                });
+                circle.dataset.healthTime = point.timestamp || "";
+                circle.dataset.healthLabel = point.label || "";
+                circle.dataset.healthValue = pointValue(point);
+                circle.appendChild(svgElement("title", {}, `${point.label || ""} · ${pointValue(point)}`));
+                svg.appendChild(circle);
+            });
+
+            bindHealthDots();
+        };
+
+        const activatePeriod = (periodKey) => {
+            healthCard.dataset.healthPeriod = periodKey;
+            periodControls.forEach((control) => {
+                const isActive = control.dataset.healthPeriodOption === periodKey;
+                control.classList.toggle("active", isActive);
+                if (isActive) {
+                    control.setAttribute("aria-current", "true");
+                } else {
+                    control.removeAttribute("aria-current");
+                }
+            });
+
+            const url = new URL(window.location.href);
+            url.searchParams.set("health_period", periodKey);
+            history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+        };
+
+        const refreshHealth = async (periodKey = healthCard.dataset.healthPeriod || "3h") => {
+            if (document.hidden) {
+                return;
+            }
+            const params = new URLSearchParams({
+                health_period: periodKey,
+            });
+            try {
+                const response = await fetch(ayodoIngressUrl(`health?${params.toString()}`), {
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" },
+                });
+                if (!response.ok) {
+                    return;
+                }
+                renderHealth(await response.json());
+            } catch (error) {
+                return;
+            }
+        };
+
+        periodControls.forEach((control) => {
+            control.addEventListener("click", (event) => {
+                event.preventDefault();
+                const periodKey = control.dataset.healthPeriodOption || "3h";
+                activatePeriod(periodKey);
+                refreshHealth(periodKey);
+            });
+        });
+
+        bindHealthDots();
+        window.setInterval(refreshHealth, 30000);
+        document.addEventListener("visibilitychange", () => refreshHealth());
+    })();
+
+    (() => {
+        const bars = Array.from(document.querySelectorAll("[data-chart-date]"));
+        const eventsList = document.getElementById("events-list");
+        const label = document.getElementById("events-filter-label");
+        const reset = document.getElementById("events-filter-reset");
+        const empty = document.getElementById("events-empty-filter");
+        const loader = document.getElementById("events-loader");
+        const pageSize = 30;
+        let activeDate = "";
+        let nextOffset = loader ? Number(loader.dataset.nextOffset || 0) : 0;
+        let hasMore = loader ? loader.dataset.hasMore === "true" : false;
+        let isLoading = false;
+
+        if (!bars.length || !eventsList || !label || !reset || !empty || !loader) {
+            return;
+        }
+
+        const eventKey = (event) => `${event.ts || ""}|${event.type || ""}|${event.message || ""}|${event.domain || ""}`;
+
+        const eventMarkup = (event) => {
+            const section = document.createElement("section");
+            section.className = "event";
+            section.dataset.eventDate = event.date || "";
+            section.dataset.eventKey = eventKey(event);
+
+            const time = document.createElement("time");
+            time.className = "event-time";
+            time.textContent = event.time || "раньше";
+
+            const dot = document.createElement("span");
+            dot.className = `dot ${event.status || "info"}`;
+
+            const body = document.createElement("div");
+            const message = document.createElement("div");
+            message.className = "event-message";
+            message.textContent = event.message || "";
+
+            if (event.domain) {
+                const domain = document.createElement("span");
+                domain.className = "event-domain";
+                domain.textContent = ` for ${event.domain}`;
+                message.appendChild(domain);
+            }
+
+            body.appendChild(message);
+            section.appendChild(time);
+            section.appendChild(dot);
+            section.appendChild(body);
+            return section;
+        };
+
+        const updateEmptyState = () => {
+            empty.hidden = eventsList.children.length > 0;
+        };
+
+        const updateLoaderText = () => {
+            if (isLoading) {
+                loader.textContent = "Загрузка событий...";
+            } else if (hasMore) {
+                loader.textContent = "Прокрутите ниже, чтобы загрузить ещё события";
+            } else {
+                loader.textContent = eventsList.children.length ? "Все события загружены" : "";
+            }
+        };
+
+        const loadEvents = async ({ resetList = false } = {}) => {
+            if (isLoading || (!hasMore && !resetList)) {
+                return;
+            }
+
+            isLoading = true;
+            updateLoaderText();
+
+            const params = new URLSearchParams({
+                offset: resetList ? "0" : String(nextOffset),
+                limit: String(pageSize),
+            });
+            if (activeDate) {
+                params.set("date", activeDate);
+            }
+
+            try {
+                const response = await fetch(ayodoIngressUrl(`events?${params.toString()}`), {
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" },
+                });
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+                const data = await response.json();
+
+                if (resetList) {
+                    eventsList.replaceChildren();
+                }
+
+                (data.events || []).forEach((event) => {
+                    eventsList.appendChild(eventMarkup(event));
+                });
+
+                nextOffset = data.next_offset || eventsList.children.length;
+                hasMore = Boolean(data.has_more);
+            } catch (error) {
+                loader.textContent = "Не удалось загрузить события";
+            } finally {
+                isLoading = false;
+                updateEmptyState();
+                updateLoaderText();
+            }
+        };
+
+        const refreshNewEvents = async () => {
+            if (document.hidden || isLoading) {
+                return;
+            }
+            const params = new URLSearchParams({
+                offset: "0",
+                limit: String(pageSize),
+            });
+            if (activeDate) {
+                params.set("date", activeDate);
+            }
+
+            try {
+                const response = await fetch(ayodoIngressUrl(`events?${params.toString()}`), {
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" },
+                });
+                if (!response.ok) {
+                    return;
+                }
+                const data = await response.json();
+                const existingKeys = new Set(Array.from(eventsList.children).map((item) => item.dataset.eventKey || ""));
+                const newEvents = (data.events || []).filter((event) => !existingKeys.has(eventKey(event)));
+                newEvents.reverse().forEach((event) => {
+                    eventsList.prepend(eventMarkup(event));
+                });
+                if (newEvents.length) {
+                    nextOffset += newEvents.length;
+                    hasMore = Boolean(data.has_more);
+                    updateEmptyState();
+                    updateLoaderText();
+                }
+            } catch (error) {
+                return;
+            }
+        };
+
+        const setFilter = (date, displayLabel) => {
+            activeDate = date || "";
+            nextOffset = 0;
+            hasMore = true;
+
+            bars.forEach((bar) => {
+                const isActive = Boolean(date) && bar.dataset.chartDate === date;
+                bar.classList.toggle("active", isActive);
+                bar.setAttribute("aria-pressed", String(isActive));
+            });
+
+            reset.hidden = !date;
+            label.textContent = date ? `События за ${displayLabel}` : "Показаны все события";
+            loadEvents({ resetList: true });
+        };
+
+        bars.forEach((bar) => {
+            bar.addEventListener("click", () => {
+                const isActive = bar.classList.contains("active");
+                setFilter(isActive ? "" : bar.dataset.chartDate, bar.dataset.chartLabel);
+            });
+        });
+
+        reset.addEventListener("click", () => setFilter("", ""));
+
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+                loadEvents();
+            }
+        }, { rootMargin: "240px" });
+
+        observer.observe(loader);
+        window.setInterval(refreshNewEvents, 30000);
+        document.addEventListener("visibilitychange", refreshNewEvents);
+        updateEmptyState();
+        updateLoaderText();
+    })();
+</script>
+</body>
+</html>
