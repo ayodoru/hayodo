@@ -22,6 +22,11 @@ RENEW_INTERVAL_SECONDS="${RENEW_INTERVAL_SECONDS:-86400}"
 # shellcheck disable=SC1091
 . /root/eventlog.sh
 
+start_webui() {
+  echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] Start UI"
+  exec python3 /root/webui.py
+}
+
 env_true() {
   case "$(printf '%s' "${1:-}" | tr '[:upper:]' '[:lower:]')" in
     1|true|yes|y|on) return 0 ;;
@@ -134,12 +139,33 @@ import sys
 
 with open(sys.argv[1], "r", encoding="utf-8") as f:
     data = json.load(f)
-value = data.get(sys.argv[2])
+value = data
+for key in sys.argv[2].split("."):
+    if not isinstance(value, dict):
+        value = None
+        break
+    value = value.get(key)
 print("" if value is None else value)
 PY
 }
 
 CODE="$(read_json code)"
+MESSAGE="$(read_json message)"
+if [ "${CODE}" = "409" ]; then
+  HOME_ID="$(read_json home_id)"
+  if [ -z "${HOME_ID}" ]; then
+    HOME_ID="$(read_json homeId)"
+  fi
+  if [ -z "${HOME_ID}" ]; then
+    HOME_ID="$(read_json home.id)"
+  fi
+  log_event "access" "error" "${MESSAGE:-Home connect is not approved}"
+  save_access_status "" "" "" "" "" "${LOCAL_HOST}" "${LOCAL_PORT}" "connect_not_approved" "${CODE}" "${MESSAGE:-Home connect is not approved}" "${HOME_ID}"
+  echo " Ⓐ ${MESSAGE:-Home connect is not approved}. Enable home connect before retrying."
+  rm -f "${RESPONSE_FILE}"
+  start_webui
+fi
+
 if [ -n "${CODE}" ] && [ "${CODE}" != "200" ]; then
   log_event "access" "error" "Ayodo API returned an error"
   save_access_status "" "" "" "" "" "${LOCAL_HOST}" "${LOCAL_PORT}" "error"
@@ -231,4 +257,4 @@ if [[ -n "${SYNONYM}" && "${SYNONYM}" != "${DOMAIN}" ]]; then
 fi
 echo " Ⓐ Web UI: http://127.0.0.1:8099"
 
-python3 /root/webui.py
+start_webui

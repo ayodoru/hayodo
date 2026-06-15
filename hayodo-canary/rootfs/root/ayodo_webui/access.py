@@ -1,6 +1,17 @@
 import json
 import logging
 import os
+from urllib.parse import quote
+
+
+CONNECT_APPROVAL_BASE_URL = "https://my.ayodo.ru/home"
+
+
+def connect_approval_url(status):
+    home_id = str(status.get("home_id") or "").strip().strip("/")
+    if not home_id:
+        return CONNECT_APPROVAL_BASE_URL
+    return f"{CONNECT_APPROVAL_BASE_URL}/{quote(home_id, safe='')}"
 
 
 def load_access_status():
@@ -13,6 +24,9 @@ def load_access_status():
         "ssh_port": "",
         "local_host": "",
         "local_port": "",
+        "error_code": "",
+        "error_message": "",
+        "home_id": "",
         "updated_at": "",
     }
 
@@ -38,6 +52,8 @@ def access_summary(status, events):
     state = status.get("state") or "unknown"
     if state == "connected":
         label = "Подключено"
+    elif state == "connect_not_approved":
+        label = "Требуется разрешение"
     elif state == "error":
         label = "Ошибка"
     else:
@@ -60,6 +76,9 @@ def access_summary(status, events):
         "additional_url": f"https://{additional_domain}" if additional_domain else "",
         "local_address": local_address,
         "local_url": f"https://{local_address}" if local_address else "",
+        "error_code": status.get("error_code", ""),
+        "error_message": status.get("error_message", ""),
+        "connect_approval_url": connect_approval_url(status),
         "last_success": last_success,
         "last_error": last_error,
     }

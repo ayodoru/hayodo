@@ -23,6 +23,11 @@ KEY_DIR="/config/.ssh"
 KEY_PATH="$KEY_DIR/$KEY_NAME"
 KNOWN_HOSTS_PATH="$KEY_DIR/known_hosts"
 
+start_webui() {
+  echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] Start UI"
+  exec python3 /root/webui.py
+}
+
 prepare_known_hosts() {
   local host="$1"
   local port="$2"
@@ -101,7 +106,31 @@ then
     return "${__BASHIO_EXIT_NOK}"
 fi
 
-if (bashio::jq.exists "${Response}" ".code") && (bashio::jq "${Response}" ".code" != 200); then
+RESPONSE_CODE=""
+RESPONSE_MESSAGE=""
+RESPONSE_HOME_ID=""
+if bashio::jq.exists "${Response}" ".code"; then
+    RESPONSE_CODE=$(bashio::jq "${Response}" ".code")
+fi
+if bashio::jq.exists "${Response}" ".message"; then
+    RESPONSE_MESSAGE=$(bashio::jq "${Response}" ".message")
+fi
+if bashio::jq.exists "${Response}" ".home_id"; then
+    RESPONSE_HOME_ID=$(bashio::jq "${Response}" ".home_id")
+elif bashio::jq.exists "${Response}" ".homeId"; then
+    RESPONSE_HOME_ID=$(bashio::jq "${Response}" ".homeId")
+elif bashio::jq.exists "${Response}" ".home.id"; then
+    RESPONSE_HOME_ID=$(bashio::jq "${Response}" ".home.id")
+fi
+
+if [[ "${RESPONSE_CODE}" == "409" ]]; then
+    log_event "access" "error" "${RESPONSE_MESSAGE:-Home connect is not approved}"
+    save_access_status "" "" "" "" "" "${LOCAL_HOST}" "${LOCAL_PORT}" "connect_not_approved" "${RESPONSE_CODE}" "${RESPONSE_MESSAGE:-Home connect is not approved}" "${RESPONSE_HOME_ID}"
+    bashio::log.warning "Ⓐ ${RESPONSE_MESSAGE:-Home connect is not approved}. Enable home connect before retrying."
+    start_webui
+fi
+
+if [[ -n "${RESPONSE_CODE}" && "${RESPONSE_CODE}" != "200" ]]; then
     log_event "access" "error" "Ayodo API returned an error"
     save_access_status "" "" "" "" "" "${LOCAL_HOST}" "${LOCAL_PORT}" "error"
     bashio::log.fatal "Ⓐ Something went wrong contacting the API. Response: {$Response}"
@@ -181,7 +210,6 @@ autossh -M 20000 -fN -p "${SSH_PORT}" -R "${TUNNEL_PORT}":"localhost":"${LOCAL_P
 echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] Tunnel successfully created."
 log_event "access" "success" "Tunnel successfully created" "${DOMAIN}"
 save_access_status "${DOMAIN}" "${SYNONYM}" "${HOST}" "${TUNNEL_PORT}" "${SSH_PORT}" "${LOCAL_HOST}" "${LOCAL_PORT}" "connected"
-echo " Ⓐ [$(date +'%d-%m-%Y %H:%M:%S')] Start UI"
 
 echo " Ⓐ Установка успешно завершена!"
 echo " Ⓐ После настройки конфигурации Home Assistant будет доступен по адресу:"
@@ -190,4 +218,4 @@ if [[ -n "${SYNONYM}" && "${SYNONYM}" != "${DOMAIN}" ]]; then
   echo " Ⓐ Также через внешний домен: https://${SYNONYM}"
 fi
 
-python3 /root/webui.py
+start_webui

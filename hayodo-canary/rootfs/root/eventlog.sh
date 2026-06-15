@@ -40,10 +40,14 @@ save_access_status() {
   local LOCAL_HOST="${6:-}"
   local LOCAL_PORT="${7:-}"
   local STATE="${8:-connected}"
+  local ERROR_CODE="${9:-}"
+  local ERROR_MESSAGE="${10:-}"
+  local HOME_ID="${11:-}"
 
   AYODO_DOMAIN="${DOMAIN}" AYODO_SYNONYM="${SYNONYM}" AYODO_TUNNEL_HOST="${TUNNEL_HOST}" \
   AYODO_TUNNEL_PORT="${TUNNEL_PORT}" AYODO_SSH_PORT="${SSH_PORT}" AYODO_LOCAL_HOST="${LOCAL_HOST}" \
-  AYODO_LOCAL_PORT="${LOCAL_PORT}" AYODO_STATE="${STATE}" python3 - <<'PY'
+  AYODO_LOCAL_PORT="${LOCAL_PORT}" AYODO_STATE="${STATE}" AYODO_ERROR_CODE="${ERROR_CODE}" \
+  AYODO_ERROR_MESSAGE="${ERROR_MESSAGE}" AYODO_HOME_ID="${HOME_ID}" python3 - <<'PY'
 import json
 import os
 from datetime import datetime, timezone
@@ -58,6 +62,9 @@ status = {
     "ssh_port": os.environ.get("AYODO_SSH_PORT", ""),
     "local_host": os.environ.get("AYODO_LOCAL_HOST", ""),
     "local_port": os.environ.get("AYODO_LOCAL_PORT", ""),
+    "error_code": os.environ.get("AYODO_ERROR_CODE", ""),
+    "error_message": os.environ.get("AYODO_ERROR_MESSAGE", ""),
+    "home_id": os.environ.get("AYODO_HOME_ID", ""),
 }
 
 os.makedirs("/data", exist_ok=True)

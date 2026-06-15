@@ -49,13 +49,22 @@ def create_app():
 
     @app.route("/")
     def index():
-        certs = load_cert_info()
         theme = default_theme()
         status = load_access_status()
         events = load_events(limit=None)
+        access = access_summary(status, events)
+        if access["state"] == "connect_not_approved":
+            return render_template(
+                "connect_not_approved.html",
+                access=access,
+                version=addon_version(),
+                status=status,
+                theme=theme,
+            )
+
+        certs = load_cert_info()
         initial_events = event_page(events)
         chart = build_event_chart(events)
-        access = access_summary(status, events)
         health = build_health_summary(load_healthchecks(), status, request.args.get("health_period", ""))
         backup = build_backup_summary()
 

@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <title>Ayodo</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        :root {
+            color-scheme: light dark;
+            --ayodo-primary: var(--primary-color, #03a9f4);
+            --ayodo-bg: var(--primary-background-color, #f6f8fb);
+            --ayodo-text: var(--primary-text-color, #1f2937);
+            --ayodo-muted: var(--secondary-text-color, #64748b);
+            --ayodo-card: var(--card-background-color, #ffffff);
+            --ayodo-line: var(--divider-color, rgba(15,23,42,0.12));
+            --ayodo-warning: var(--warning-color, #f9a825);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --ayodo-primary: var(--primary-color, {{ theme.primary }});
+                --ayodo-bg: var(--primary-background-color, {{ theme.bg }});
+                --ayodo-text: var(--primary-text-color, {{ theme.text }});
+                --ayodo-muted: var(--secondary-text-color, #aeb6bf);
+                --ayodo-card: var(--card-background-color, {{ theme.card }});
+                --ayodo-line: var(--divider-color, rgba(255,255,255,0.1));
+                --ayodo-warning: var(--warning-color, #ffd43b);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--ayodo-bg);
+            color: var(--ayodo-text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            margin: 0;
+        }
+
+        main {
+            margin: 0 auto;
+            padding: 28px 0 36px;
+            width: min(760px, calc(100% - 32px));
+        }
+
+        header {
+            align-items: flex-end;
+            display: flex;
+            gap: 16px;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        h1, h2, p {
+            margin: 0;
+        }
+
+        h1 {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+
+        h2 {
+            font-size: 22px;
+            letter-spacing: 0;
+            margin-bottom: 10px;
+        }
+
+        .title-row {
+            align-items: baseline;
+            display: flex;
+            gap: 8px;
+        }
+
+        .title-link {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .version-badge {
+            color: var(--ayodo-muted);
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .muted {
+            color: var(--ayodo-muted);
+        }
+
+        .badge {
+            align-items: center;
+            background: color-mix(in srgb, var(--ayodo-warning) 16%, transparent);
+            border-radius: 999px;
+            color: var(--ayodo-warning);
+            display: inline-flex;
+            flex: 0 0 auto;
+            font-size: 13px;
+            font-weight: 700;
+            gap: 8px;
+            min-height: 30px;
+            padding: 6px 10px;
+        }
+
+        .dot {
+            background: currentColor;
+            border-radius: 50%;
+            flex: 0 0 auto;
+            height: 9px;
+            width: 9px;
+        }
+
+        .panel {
+            background: var(--ayodo-card);
+            border: 1px solid var(--ayodo-line);
+            border-radius: 8px;
+            padding: 24px;
+        }
+
+        .message {
+            color: var(--ayodo-muted);
+            font-size: 15px;
+            line-height: 1.55;
+            max-width: 620px;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 22px;
+        }
+
+        .button {
+            align-items: center;
+            border-radius: 8px;
+            display: inline-flex;
+            font-size: 14px;
+            font-weight: 700;
+            justify-content: center;
+            min-height: 42px;
+            padding: 0 16px;
+            text-decoration: none;
+        }
+
+        .button.primary {
+            background: var(--ayodo-primary);
+            color: #fff;
+        }
+
+        .details {
+            border-top: 1px solid var(--ayodo-line);
+            color: var(--ayodo-muted);
+            font-size: 13px;
+            line-height: 1.5;
+            margin-top: 22px;
+            padding-top: 16px;
+        }
+
+        .guide {
+            border-top: 1px solid var(--ayodo-line);
+            margin: 22px 0 0;
+            padding-top: 18px;
+        }
+
+        .guide-title {
+            color: var(--ayodo-text);
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .guide-image {
+            border: 1px solid var(--ayodo-line);
+            border-radius: 8px;
+            display: block;
+            height: auto;
+            max-width: 100%;
+        }
+
+        @media (max-width: 640px) {
+            header {
+                align-items: flex-start;
+                display: grid;
+            }
+
+            .badge {
+                width: fit-content;
+            }
+
+            .panel {
+                padding: 18px;
+            }
+
+            .button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <div class="title-row">
+                <h1><a class="title-link" href="/config/app/b584b2dd_hayodo/info?store=true" target="_blank" rel="noreferrer">Ayodo</a></h1>
+                {% if version %}<span class="version-badge">v{{ version }}</span>{% endif %}
+            </div>
+            <p class="muted">Внешний доступ к Home Assistant</p>
+        </div>
+        <span class="badge">
+            <span class="dot"></span>
+            {{ access.label }}
+        </span>
+    </header>
+
+    <section class="panel" aria-labelledby="connect-title">
+        <h2 id="connect-title">Подключение этого дома не разрешено</h2>
+        <p class="message">
+            Чтобы Ayodo смог создать подключение, включите возможность коннекта для этого дома в личном кабинете.
+            После включения перезапустите аддон.
+        </p>
+        <div class="actions">
+            <a class="button primary" href="{{ access.connect_approval_url }}" target="_blank" rel="noreferrer">Открыть личный кабинет</a>
+        </div>
+        <figure class="guide">
+            <figcaption class="guide-title">Включите коннект в настройках дома</figcaption>
+            <img class="guide-image" src="https://ayodo.ru/ayo-doc/home-details-raw.jpg" alt="Настройки дома в личном кабинете Ayodo" loading="lazy" decoding="async">
+        </figure>
+        <p class="details">
+            {% if access.error_message %}
+                Ответ сервера: {{ access.error_message }}
+            {% else %}
+                Ответ сервера: home connect is not approved
+            {% endif %}
+            {% if status.home_id %}
+                <br>Home ID: {{ status.home_id }}
+            {% endif %}
+        </p>
+    </section>
+</main>
+</body>
+</html>
