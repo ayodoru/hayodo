@@ -25,12 +25,9 @@ RUN apk add --no-cache \
     py3-flask \
     py3-requests \
     py3-waitress \
-    python3 \
-  && curl -fsSL -o /usr/bin/dehydrated \
-    "https://raw.githubusercontent.com/dehydrated-io/dehydrated/${DEHYDRATED_VERSION}/dehydrated" \
-  && printf '%s  /usr/bin/dehydrated\n' "${DEHYDRATED_SHA256}" | sha256sum -c - \
-  && chmod 0755 /usr/bin/dehydrated
+    python3
 
+COPY hayodo-canary/rootfs/usr/bin/dehydrated /usr/bin/dehydrated
 COPY hayodo-canary/rootfs/root/ayodo.html /root/ayodo.html
 COPY hayodo-canary/rootfs/root/ayodo_webui /root/ayodo_webui
 COPY hayodo-canary/rootfs/root/dehydrated.config /root/dehydrated.config
@@ -40,7 +37,9 @@ COPY docker/rootfs/root/hooks.sh /root/hooks.sh
 COPY docker/rootfs/root/renew_certs.sh /root/renew_certs.sh
 COPY docker/rootfs/root/run.sh /usr/local/bin/ayodo
 
-RUN printf '%s' "${BUILD_VERSION}" > /root/addon_version \
+RUN printf '%s  /usr/bin/dehydrated\n' "${DEHYDRATED_SHA256}" | sha256sum -c - \
+  && printf '%s' "${BUILD_VERSION}" > /root/addon_version \
+  && chmod 0755 /usr/bin/dehydrated \
   && chmod +x /root/hooks.sh /root/renew_certs.sh /root/eventlog.sh /usr/local/bin/ayodo \
   && mkdir -p /data /ssl
 

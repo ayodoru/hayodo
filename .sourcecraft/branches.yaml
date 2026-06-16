@@ -1,0 +1,10 @@
+branch_protection:
+  policies:
+    - target: default_branch
+      message: "Direct changes to main are forbidden. Create a pull request first."
+      rules:
+        - prevent_force_push
+        - prevent_non_pr_changes
+        - prevent_deletion
+        - prevent_creation
+        - prevent_update

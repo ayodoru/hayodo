@@ -83,6 +83,10 @@ workflows:
                   exit 0
                 fi
 
+                DEHYDRATED_VERSION="${dehydrated_version}" \
+                DEHYDRATED_SHA256="${dehydrated_sha256}" \
+                  bash scripts/fetch-dehydrated.sh
+
                 docker run --privileged --rm tonistiigi/binfmt --install all
                 docker buildx create --name hayodo-builder --driver docker-container --use || docker buildx use hayodo-builder
                 docker buildx inspect --bootstrap
